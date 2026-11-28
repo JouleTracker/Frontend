@@ -1,0 +1,73 @@
+<section class="goal-card" aria-label="Meta mensual de consumo">
+  <div class="goal-header">
+    <div class="goal-title-group">
+      <div class="goal-icon-wrapper">
+        <mat-icon>flag</mat-icon>
+      </div>
+      <div>
+        <div class="title-line">
+          <h3 class="goal-title">Meta mensual de consumo</h3>
+          @if (store.monthlyGoal(); as goal) {
+            <span class="period-pill">{{ goal.formattedPeriod }}</span>
+          }
+        </div>
+        <p class="goal-subtitle">Controla tu consumo acumulado frente a tu límite mensual en kWh</p>
+      </div>
+    </div>
+
+    <button type="button" class="btn-goal-action" (click)="openModal()">
+      <mat-icon>{{ store.monthlyGoal() ? 'edit' : 'add' }}</mat-icon>
+      {{ store.monthlyGoal() ? 'Editar meta' : 'Definir meta' }}
+    </button>
+  </div>
+
+  @if (store.monthlyGoalLoading() && !store.monthlyGoal()) {
+    <p class="goal-loading">Cargando meta mensual...</p>
+  } @else if (store.monthlyGoal(); as goal) {
+    <div class="goal-progress-section">
+      <div class="goal-numbers-row">
+        <div class="consumed-vs-target">
+          <span class="current-kwh">{{ goal.currentKwh | number:'1.1-1' }} kWh</span>
+          <span class="target-kwh">de {{ goal.targetKwh | number:'1.1-1' }} kWh</span>
+        </div>
+        <span class="pct-badge" [ngClass]="goal.statusLevel">
+          {{ goal.progressPercentage | number:'1.0-1' }}%
+        </span>
+      </div>
+
+      <div class="progress-track" role="progressbar" [attr.aria-valuenow]="goal.clampedProgress" aria-valuemin="0" aria-valuemax="100">
+        <div
+          class="progress-fill"
+          [ngClass]="goal.statusLevel"
+          [style.width.%]="goal.clampedProgress">
+        </div>
+      </div>
+
+      <div class="goal-footer">
+        @if (goal.exceeded) {
+          <span class="status-text exceeded">
+            Has superado tu meta mensual por {{ goal.exceededByKwh | number:'1.1-1' }} kWh.
+          </span>
+        } @else {
+          <span class="status-text normal">
+            Te quedan {{ goal.remainingKwh | number:'1.1-1' }} kWh disponibles este mes.
+          </span>
+        }
+      </div>
+    </div>
+  } @else {
+    <div class="goal-empty">
+      <p>Aún no has definido una meta mensual para controlar tu consumo en kWh.</p>
+    </div>
+  }
+</section>
+
+<app-monthly-goal-modal
+  [isOpen]="modalOpen()"
+  [goal]="store.monthlyGoal()"
+  [saving]="store.monthlyGoalSaving()"
+  [errorMessage]="store.monthlyGoalError()"
+  (closeModal)="closeModal()"
+  (saveGoal)="handleSaveGoal($event)"
+  (deleteGoal)="handleDeleteGoal()">
+</app-monthly-goal-modal>

@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, catchError, map, throwError } from 'rxjs';
+import { Observable, catchError, map, of, throwError } from 'rxjs';
 import { BaseApi } from '../../shared/infrastructure/base-api';
 import { environment } from '../../../environments/environment';
 import { AlertResource } from './alert-response';
@@ -29,6 +29,20 @@ export class AlertsApi extends BaseApi {
       map(res => this.alertAssembler.toEntities(res)),
       catchError(err =>
         throwError(() => new Error(extractHttpErrorMessage(err, 'Error loading alerts.')))
+      )
+    );
+  }
+
+  getCriticalAlerts(): Observable<Alert[]> {
+    return this.http.get<AlertResource[]>(
+      `${this.baseUrl}${environment.alertsEndpointPath}/critical${this.userQuery}`
+    ).pipe(
+      map(res => this.alertAssembler.toEntities(res)),
+      catchError(() =>
+        this.getAlerts().pipe(
+          map(alerts => alerts.filter(a => a.isCritical)),
+          catchError(() => of([]))
+        )
       )
     );
   }

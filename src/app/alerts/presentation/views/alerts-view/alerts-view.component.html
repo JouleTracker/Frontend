@@ -1,8 +1,13 @@
 <main class="alerts-container">
   <!-- Header section -->
-  <header class="header-section">
-    <h1>{{ 'ALERTS.TITLE' | translate }}</h1>
-    <p class="subtitle">{{ 'ALERTS.SUBTITLE' | translate }}</p>
+  <header class="header-section header-row">
+    <div>
+      <h1>{{ 'ALERTS.TITLE' | translate }}</h1>
+      <p class="subtitle">{{ 'ALERTS.SUBTITLE' | translate }}</p>
+    </div>
+    <button type="button" class="btn-refresh" (click)="refreshAlerts()" [disabled]="store.loading()">
+      <mat-icon>refresh</mat-icon>
+    </button>
   </header>
 
   <!-- Top summary metrics cards -->
@@ -48,21 +53,32 @@
   <section class="main-card">
     <div class="table-header">
       <h2>{{ 'ALERTS.TITLE' | translate }}</h2>
-      @if (store.activeCount() > 0) {
-        <button type="button" class="btn-mark-all" (click)="markAllAsRead()">
-          <mat-icon>done_all</mat-icon>
-          <span>{{ 'ALERTS.MARK_ALL_READ' | translate }}</span>
-        </button>
-      }
+      <div class="actions-wrapper">
+        <div class="filter-dropdown">
+          <select
+            [attr.aria-label]="'ALERTS.COL_STATE' | translate"
+            [ngModel]="store.selectedSort()"
+            (ngModelChange)="onSortChange($event)">
+            <option value="recent">Recent</option>
+            <option value="severity">Severity</option>
+            <option value="status">Active first</option>
+          </select>
+        </div>
+        @if (store.activeCount() > 0) {
+          <button type="button" class="btn-mark-all" (click)="markAllAsRead()">
+            <mat-icon>done_all</mat-icon>
+            <span>{{ 'ALERTS.MARK_ALL_READ' | translate }}</span>
+          </button>
+        }
+      </div>
     </div>
 
     <!-- Async loading states -->
-    @if (store.loading()) {
+    @if (store.loading() && store.alerts().length === 0) {
       <p class="message" role="status">{{ 'COMMON.LOADING' | translate }}</p>
     } @else if (store.error() && store.alerts().length === 0) {
       <p class="message error-message" role="alert">{{ store.error() }}</p>
     } @else {
-      <!-- Alerts datatable -->
       <div class="table-container">
         <table class="alerts-table">
           <thead>
@@ -74,13 +90,16 @@
             </tr>
           </thead>
           <tbody>
-            @for (alert of store.alerts(); track alert.id) {
+            @for (alert of store.filteredAlerts(); track alert.id) {
               <tr>
                 <td>
                   <div class="alert-cell">
                     <mat-icon class="alert-severity-icon">{{ getSeverityIcon(alert.severity) }}</mat-icon>
                     <div>
                       <strong>{{ alert.title }}</strong>
+                      @if (alert.severity === 'critical') {
+                        <span class="severity-critical-tag">CRITICAL</span>
+                      }
                       <span class="alert-message-text">{{ alert.description }}</span>
                     </div>
                   </div>
@@ -97,6 +116,7 @@
                       <button
                         type="button"
                         class="btn-mark-read"
+                        [disabled]="store.updatingId() === alert.id"
                         (click)="markAsRead(alert.id, $event)"
                         [attr.title]="'ALERTS.MARK_READ' | translate"
                       >
@@ -121,7 +141,6 @@
     }
   </section>
 
-  <!-- Bottom action banners -->
   <section class="banner-cards">
     <article class="banner-card">
       <div class="banner-top">

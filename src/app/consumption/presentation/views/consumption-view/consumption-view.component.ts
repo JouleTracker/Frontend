@@ -8,8 +8,9 @@ import { HourlyChartComponent } from '../../components/hourly-chart/hourly-chart
 import { ComparisonChartComponent } from '../../components/comparison-chart/comparison-chart.component';
 import { ConsumptionHistoryTableComponent } from '../../components/consumption-history-table/consumption-history-table.component';
 import { RecentAlertsWidgetComponent } from '../../../../alerts/presentation/components/recent-alerts-widget/recent-alerts-widget.component';
-import { Sidebar } from '../../../../shared/presentation/components/sidebar/sidebar';
 import { RecommendationsWidgetComponent } from '../../../../recommendations/presentation/component/recommendations-widget/recommendations-widget';
+import { OverloadAlertBannerComponent } from '../../../../alerts/presentation/components/overload-alert-banner/overload-alert-banner.component';
+import { MonthlyGoalWidgetComponent } from '../../components/monthly-goal-widget/monthly-goal-widget.component';
 
 import { TranslatePipe } from '@ngx-translate/core';
 
@@ -26,6 +27,8 @@ import { TranslatePipe } from '@ngx-translate/core';
     ConsumptionHistoryTableComponent,
     RecentAlertsWidgetComponent,
     RecommendationsWidgetComponent,
+    OverloadAlertBannerComponent,
+    MonthlyGoalWidgetComponent,
     TranslatePipe
   ],
   templateUrl: './consumption-view.component.html',

@@ -9,13 +9,22 @@ import { IamStore } from '../../../../iam/application/iam.store';
 import {
   PlanUpgradeRequiredComponent
 } from '../../../../shared/presentation/components/plan-upgrade-required/plan-upgrade-required';
+import { OverloadAlertBannerComponent } from '../../../../alerts/presentation/components/overload-alert-banner/overload-alert-banner.component';
 
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-sensors-view',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, MatIconModule, PlanUpgradeRequiredComponent, TranslatePipe],
+  imports: [
+    CommonModule,
+    FormsModule,
+    RouterModule,
+    MatIconModule,
+    PlanUpgradeRequiredComponent,
+    TranslatePipe,
+    OverloadAlertBannerComponent
+  ],
   templateUrl: './sensors-view.component.html',
   styleUrls: ['./sensors-view.component.css'],
 })

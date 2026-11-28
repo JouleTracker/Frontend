@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, catchError, map, throwError } from 'rxjs';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { Observable, catchError, map, of, throwError } from 'rxjs';
 import { BaseApi } from '../../shared/infrastructure/base-api';
 import { environment } from '../../../environments/environment';
 import {
@@ -8,20 +8,25 @@ import {
   EnergyReadingResource,
   DeviceDistributionResource,
   ComparativeConsumptionResource,
-  ConsumptionHistoryResource
+  ConsumptionHistoryResource,
+  MonthlyGoalResource,
+  CreateMonthlyGoalPayload,
+  UpdateMonthlyGoalPayload
 } from './consumption-response';
 import {
   ConsumptionSummaryAssembler,
   EnergyReadingAssembler,
   DeviceDistributionAssembler,
   ComparativeConsumptionAssembler,
-  ConsumptionHistoryAssembler
+  ConsumptionHistoryAssembler,
+  MonthlyGoalAssembler
 } from './consumption-assembler';
 import { ConsumptionSummary } from '../domain/model/consumption-summary.entity';
 import { EnergyReading } from '../domain/model/energy-reading.entity';
 import { DeviceDistribution } from '../domain/model/device-distribution.entity';
 import { ComparativeConsumption } from '../domain/model/comparative-consumption.entity';
 import { ConsumptionHistory } from '../domain/model/consumption-history.entity';
+import { MonthlyGoal } from '../domain/model/monthly-goal.entity';
 import { IamStore } from '../../iam/application/iam.store';
 import { extractHttpErrorMessage } from '../../shared/infrastructure/http-error.util';
 
@@ -34,6 +39,7 @@ export class ConsumptionApi extends BaseApi {
   private readonly distributionAssembler = new DeviceDistributionAssembler();
   private readonly comparativeAssembler = new ComparativeConsumptionAssembler();
   private readonly historyAssembler = new ConsumptionHistoryAssembler();
+  private readonly monthlyGoalAssembler = new MonthlyGoalAssembler();
   private readonly http = inject(HttpClient);
   private readonly iamStore = inject(IamStore);
 
@@ -43,6 +49,10 @@ export class ConsumptionApi extends BaseApi {
   private get userQuery(): string {
     const userId = this.iamStore.currentUserId();
     return userId ? `userId=${userId}` : '';
+  }
+
+  private getCurrentUserId(): number {
+    return this.iamStore.currentUserId() ?? 1;
   }
 
   private withUser(endpoint: string, extraQuery = ''): string {
@@ -123,6 +133,56 @@ export class ConsumptionApi extends BaseApi {
       catchError(err =>
         throwError(() => new Error(extractHttpErrorMessage(err, 'Error loading consumption history.')))
       )
+    );
+  }
+
+  getCurrentMonthlyGoal(userId: number = this.getCurrentUserId()): Observable<MonthlyGoal | null> {
+    const params = new HttpParams().set('userId', userId);
+    return this.http.get<MonthlyGoalResource>(
+      `${this.baseUrl}${environment.monthlyGoalsEndpointPath}/current`,
+      { params }
+    ).pipe(
+      map(res => this.monthlyGoalAssembler.toEntity(res)),
+      catchError((err: HttpErrorResponse) => {
+        if (err.status === 404) {
+          return of(null);
+        }
+        return throwError(() => new Error('Error al cargar meta mensual: ' + err.message));
+      })
+    );
+  }
+
+  createMonthlyGoal(payload: Omit<CreateMonthlyGoalPayload, 'userId'> & { userId?: number }): Observable<MonthlyGoal> {
+    const body: CreateMonthlyGoalPayload = {
+      userId: payload.userId ?? this.getCurrentUserId(),
+      targetKwh: payload.targetKwh,
+      year: payload.year,
+      month: payload.month
+    };
+    return this.http.post<MonthlyGoalResource>(
+      `${this.baseUrl}${environment.monthlyGoalsEndpointPath}`,
+      body
+    ).pipe(
+      map(res => this.monthlyGoalAssembler.toEntity(res)),
+      catchError(err => throwError(() => new Error('Error al crear meta mensual: ' + err.message)))
+    );
+  }
+
+  updateMonthlyGoal(id: number, payload: UpdateMonthlyGoalPayload): Observable<MonthlyGoal> {
+    return this.http.put<MonthlyGoalResource>(
+      `${this.baseUrl}${environment.monthlyGoalsEndpointPath}/${id}`,
+      payload
+    ).pipe(
+      map(res => this.monthlyGoalAssembler.toEntity(res)),
+      catchError(err => throwError(() => new Error('Error al actualizar meta mensual: ' + err.message)))
+    );
+  }
+
+  deleteMonthlyGoal(id: number): Observable<void> {
+    return this.http.delete<void>(
+      `${this.baseUrl}${environment.monthlyGoalsEndpointPath}/${id}`
+    ).pipe(
+      catchError(err => throwError(() => new Error('Error al eliminar meta mensual: ' + err.message)))
     );
   }
 }

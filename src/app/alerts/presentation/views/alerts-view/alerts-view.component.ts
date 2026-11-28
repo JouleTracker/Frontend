@@ -1,11 +1,11 @@
-import { Component, inject } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { MonthlyConsumptionThresholdComponent } from '../../../../settings/presentation/components/monthly-consumption-threshold/monthly-consumption-threshold.component';
 import { Router, RouterModule } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
-import { AlertSeverity, AlertStatus } from '../../../domain/model/alert.entity';
+import { Alert, AlertSeverity, AlertStatus } from '../../../domain/model/alert.entity';
 import { AlertsStore } from '../../../application/alerts.store';
-
 import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
@@ -13,6 +13,7 @@ import { TranslatePipe } from '@ngx-translate/core';
   standalone: true,
   imports: [
     CommonModule,
+    FormsModule,
     RouterModule,
     MatIconModule,
     TranslatePipe,
@@ -21,16 +22,36 @@ import { TranslatePipe } from '@ngx-translate/core';
   templateUrl: './alerts-view.component.html',
   styleUrl: './alerts-view.component.css'
 })
-export class AlertsViewComponent {
+export class AlertsViewComponent implements OnInit {
   readonly store = inject(AlertsStore);
   private readonly router = inject(Router);
 
+  readonly categories: string[] = [
+    'Todos',
+    'Consumo alto',
+    'Dispositivo desconectado',
+    'Mantenimiento',
+  ];
+
+  ngOnInit(): void {
+    this.store.loadAll();
+  }
+
+  selectCategory(category: string): void {
+    this.store.selectCategory(category);
+  }
+
+  onSortChange(sort: string): void {
+    this.store.setSort(sort);
+  }
+
   getSeverityIcon(severity: AlertSeverity): string {
     switch (severity) {
-      case 'warning':
-        return 'warning_amber';
+      case 'critical':
       case 'error':
         return 'error_outline';
+      case 'warning':
+        return 'warning_amber';
       case 'info':
       default:
         return 'info_outline';
@@ -48,6 +69,15 @@ export class AlertsViewComponent {
 
   markAllAsRead(): void {
     this.store.markAllAsRead();
+  }
+
+  refreshAlerts(): void {
+    this.store.loadAll();
+  }
+
+  markAlertAsRead(alert: Alert): void {
+    if (alert.read && alert.status !== 'Activa') return;
+    this.store.markAsRead(alert.id);
   }
 
   goToSettings(): void {

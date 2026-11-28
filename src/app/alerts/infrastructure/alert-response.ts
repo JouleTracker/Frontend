@@ -1,19 +1,27 @@
 import { BaseResource } from '../../shared/infrastructure/base-response';
-import { AlertSeverity } from '../domain/model/alert.entity';
+import { AlertSeverity, AlertStatus, AlertType } from '../domain/model/alert.entity';
 
 export interface AlertResource extends BaseResource {
   userId?: number;
   sensorId?: number;
+  category?: AlertType | string;
   deviceId?: number;
+  deviceName?: string;
+  location?: string;
+  thresholdPowerKw?: number;
+  currentPowerKw?: number;
+  maintenanceDueDate?: string;
+  timestamp?: string;
+  timeAgo?: string;
+  status?: AlertStatus | string;
+  severity?: AlertSeverity | string;
   title: string;
   description?: string;
   message?: string;
-  timeAgo?: string;
-  timestamp?: string;
-  severity: AlertSeverity | 'critical' | string;
   actionUrl?: string;
   read?: boolean;
-  status?: string;
+  device?: string;
+  powerKw?: number;
 }
 
 export type AlertResponse = AlertResource[];

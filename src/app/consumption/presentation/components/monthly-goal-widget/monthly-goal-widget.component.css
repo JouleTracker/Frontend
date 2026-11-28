@@ -1,0 +1,159 @@
+.goal-card {
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 20px 24px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.goal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.goal-title-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.goal-icon-wrapper {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #dcfce7;
+  color: #16a34a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.title-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.goal-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.period-pill {
+  background: #e2f4ea;
+  color: #14532d;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 9999px;
+}
+
+.goal-subtitle {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.btn-goal-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #193826;
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  padding: 9px 15px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-goal-action mat-icon {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+}
+
+.goal-progress-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.goal-numbers-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.consumed-vs-target {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.current-kwh {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.target-kwh {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.pct-badge {
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 9999px;
+}
+
+.pct-badge.normal { background: #dcfce7; color: #15803d; }
+.pct-badge.warning { background: #fef3c7; color: #b45309; }
+.pct-badge.exceeded { background: #fee2e2; color: #b91c1c; }
+
+.progress-track {
+  width: 100%;
+  height: 12px;
+  background: #e2e8f0;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 0.35s ease;
+}
+
+.progress-fill.normal { background: #16a34a; }
+.progress-fill.warning { background: #f59e0b; }
+.progress-fill.exceeded { background: #dc2626; }
+
+.goal-footer {
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.status-text.normal { color: #15803d; }
+.status-text.exceeded { color: #b91c1c; font-weight: 600; }
+
+.goal-loading,
+.goal-empty p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #64748b;
+}
