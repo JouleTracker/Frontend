@@ -1,4 +1,6 @@
 <div class="consumption-page">
+  <app-overload-alert-banner />
+
   <!-- Header Banner with House & Solar Panels Illustration -->
   <header class="page-header">
     <div class="header-text">
@@ -7,21 +9,16 @@
     </div>
     <div class="header-illustration" aria-hidden="true">
       <svg viewBox="0 0 240 100" width="220" height="90" preserveAspectRatio="xMidYMid meet">
-        <!-- Background Hill & Trees -->
         <ellipse cx="120" cy="95" rx="110" ry="25" fill="#bbf7d0" opacity="0.6"/>
         <circle cx="50" cy="65" r="16" fill="#86efac"/>
         <circle cx="70" cy="55" r="20" fill="#4ade80"/>
         <circle cx="195" cy="55" r="18" fill="#4ade80"/>
         <circle cx="215" cy="65" r="15" fill="#86efac"/>
-        <!-- House Body -->
         <rect x="90" y="45" width="70" height="42" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" rx="2"/>
-        <!-- House Roof with Solar Panels -->
         <polygon points="82,45 125,18 168,45" fill="#64748b"/>
-        <!-- Solar Panels on roof -->
         <polygon points="98,42 124,24 136,32 110,42" fill="#1e3a8a"/>
         <line x1="104" y1="37" x2="130" y2="28" stroke="#60a5fa" stroke-width="1"/>
         <line x1="117" y1="42" x2="124" y2="24" stroke="#60a5fa" stroke-width="1"/>
-        <!-- Door & Windows -->
         <rect x="100" y="58" width="14" height="29" fill="#94a3b8" rx="1"/>
         <rect x="126" y="56" width="22" height="16" fill="#bae6fd" stroke="#38bdf8" stroke-width="1" rx="1"/>
         <line x1="137" y1="56" x2="137" y2="72" stroke="#38bdf8" stroke-width="1"/>
@@ -30,7 +27,7 @@
     </div>
   </header>
 
-  <!-- 1. Top Stat Cards Row (Calculados reactivamente desde el dominio) -->
+  <!-- 1. Top Stat Cards Row -->
   <section class="metrics-row">
     <app-metric-card
       icon="bolt"
@@ -66,6 +63,11 @@
       [value]="store.formattedEstimatedSavings()"
       [subtext]="'CONSUMPTION.EFFICIENT_HABITS' | translate">
     </app-metric-card>
+  </section>
+
+  <!-- Monthly Consumption Goal Widget (US-28) -->
+  <section class="goal-row">
+    <app-monthly-goal-widget />
   </section>
 
   <!-- 2. Charts Row: Energy Bar Chart & Device Distribution Doughnut -->

@@ -5,6 +5,7 @@ import { EnergyReading } from '../domain/model/energy-reading.entity';
 import { DeviceDistribution } from '../domain/model/device-distribution.entity';
 import { ComparativeConsumption } from '../domain/model/comparative-consumption.entity';
 import { ConsumptionHistory } from '../domain/model/consumption-history.entity';
+import { MonthlyGoal } from '../domain/model/monthly-goal.entity';
 import { IamStore } from '../../iam/application/iam.store';
 import { DevicesStore } from '../../devices/application/devices.store';
 import { SensorsStore } from '../../iot/application/sensors.store';
@@ -39,6 +40,18 @@ export class ConsumptionStore {
 
   private readonly consumptionHistoriesSignal = signal<ConsumptionHistory[]>([]);
   readonly consumptionHistories = this.consumptionHistoriesSignal.asReadonly();
+
+  private readonly monthlyGoalSignal = signal<MonthlyGoal | null>(null);
+  readonly monthlyGoal = this.monthlyGoalSignal.asReadonly();
+
+  private readonly monthlyGoalLoadingSignal = signal<boolean>(false);
+  readonly monthlyGoalLoading = this.monthlyGoalLoadingSignal.asReadonly();
+
+  private readonly monthlyGoalSavingSignal = signal<boolean>(false);
+  readonly monthlyGoalSaving = this.monthlyGoalSavingSignal.asReadonly();
+
+  private readonly monthlyGoalErrorSignal = signal<string | null>(null);
+  readonly monthlyGoalError = this.monthlyGoalErrorSignal.asReadonly();
 
   private readonly loadingSignal = signal<boolean>(false);
   readonly loading = this.loadingSignal.asReadonly();
@@ -166,6 +179,66 @@ export class ConsumptionStore {
       error: err => {
         this.errorSignal.set(err.message);
         this.loadingSignal.set(false);
+      }
+    });
+
+    this.loadMonthlyGoal();
+  }
+
+  loadMonthlyGoal(): void {
+    this.monthlyGoalLoadingSignal.set(true);
+    this.monthlyGoalErrorSignal.set(null);
+
+    this.api.getCurrentMonthlyGoal().subscribe({
+      next: goal => {
+        this.monthlyGoalSignal.set(goal);
+        this.monthlyGoalLoadingSignal.set(false);
+      },
+      error: err => {
+        this.monthlyGoalErrorSignal.set(err.message);
+        this.monthlyGoalLoadingSignal.set(false);
+      }
+    });
+  }
+
+  saveMonthlyGoal(targetKwh: number, year?: number, month?: number, onSuccess?: () => void): void {
+    this.monthlyGoalSavingSignal.set(true);
+    this.monthlyGoalErrorSignal.set(null);
+
+    const existing = this.monthlyGoalSignal();
+    const request$ = existing
+      ? this.api.updateMonthlyGoal(existing.id, { targetKwh, year, month })
+      : this.api.createMonthlyGoal({ targetKwh, year, month });
+
+    request$.subscribe({
+      next: saved => {
+        this.monthlyGoalSignal.set(saved);
+        this.monthlyGoalSavingSignal.set(false);
+        onSuccess?.();
+      },
+      error: err => {
+        this.monthlyGoalErrorSignal.set(err.message);
+        this.monthlyGoalSavingSignal.set(false);
+      }
+    });
+  }
+
+  deleteMonthlyGoal(onSuccess?: () => void): void {
+    const existing = this.monthlyGoalSignal();
+    if (!existing) return;
+
+    this.monthlyGoalSavingSignal.set(true);
+    this.monthlyGoalErrorSignal.set(null);
+
+    this.api.deleteMonthlyGoal(existing.id).subscribe({
+      next: () => {
+        this.monthlyGoalSignal.set(null);
+        this.monthlyGoalSavingSignal.set(false);
+        onSuccess?.();
+      },
+      error: err => {
+        this.monthlyGoalErrorSignal.set(err.message);
+        this.monthlyGoalSavingSignal.set(false);
       }
     });
   }

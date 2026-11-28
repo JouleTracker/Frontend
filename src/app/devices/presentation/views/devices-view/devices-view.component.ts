@@ -10,6 +10,7 @@ import { Device } from '../../../domain/model/device.entity';
 import { DeviceIconOption, resolveDeviceIconOption } from '../../../domain/model/device-icon.util';
 import { Sidebar } from '../../../../shared/presentation/components/sidebar/sidebar';
 import { IamStore } from '../../../../iam/application/iam.store';
+import { OverloadAlertBannerComponent } from '../../../../alerts/presentation/components/overload-alert-banner/overload-alert-banner.component';
 
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
@@ -20,7 +21,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 @Component({
   selector: 'app-devices-view',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, TranslatePipe],
+  imports: [CommonModule, FormsModule, MatIconModule, TranslatePipe, OverloadAlertBannerComponent],
   templateUrl: './devices-view.component.html',
   styleUrls: ['./devices-view.component.css'],
 })

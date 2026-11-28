@@ -8,6 +8,7 @@ export const environment = {
   consumptionHistoriesEndpointPath: '/api/v1/consumption-histories',
   alertsEndpointPath: '/api/v1/alerts',
   alertSummariesEndpointPath: '/api/v1/alert-summaries',
+  monthlyGoalsEndpointPath: '/api/v1/monthly-goals',
   recommendationsEndpointPath: '/recommendations',
   usersEndpointPath: '/api/v1/users',
   subscriptionsEndpointPath: '/api/v1/subscriptions',

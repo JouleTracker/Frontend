@@ -7,7 +7,9 @@ export class AlertAssembler {
     const resolvedStatus: AlertStatus = isRead ? 'Leída' : 'Activa';
     const rawSeverity = String(resource.severity ?? '').toLowerCase();
     let severity: AlertSeverity = isRead ? 'info' : 'warning';
-    if (rawSeverity === 'critical' || rawSeverity === 'error') {
+    if (rawSeverity === 'critical') {
+      severity = 'critical';
+    } else if (rawSeverity === 'error') {
       severity = 'error';
     } else if (rawSeverity === 'info') {
       severity = 'info';
@@ -17,13 +19,23 @@ export class AlertAssembler {
 
     return new Alert({
       id: resource.id,
+      userId: resource.userId,
       sensorId: resource.sensorId,
+      category: resource.category,
       deviceId: resource.deviceId,
+      deviceName: resource.deviceName ?? resource.device,
+      location: resource.location,
+      thresholdPowerKw: resource.thresholdPowerKw,
+      currentPowerKw: resource.currentPowerKw ?? resource.powerKw,
+      maintenanceDueDate: resource.maintenanceDueDate,
+      timestamp: resource.timestamp,
       title: resource.title,
       description: resource.description || resource.message || 'No detailed description available.',
+      message: resource.message,
       timeAgo: resource.timeAgo || this.formatTimeAgo(resource.timestamp),
       severity,
       actionUrl: resource.actionUrl || '/dispositivos',
+      read: isRead,
       status: resolvedStatus
     });
   }
