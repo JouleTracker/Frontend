@@ -96,4 +96,61 @@ describe('ReportsStore', () => {
     expect(html).toContain('JouleTracker — Consumption Report');
     expect(html).toContain('2026-10-01');
   });
+
+  it('agrupa múltiples lecturas del mismo día en dailyAggregated y calcula métricas diarias', () => {
+    const multiReadingRecords = [
+      { id: 1, date: '2026-11-26', consumptionKwh: 3.5, recordedAt: '2026-11-26T08:15:00' },
+      { id: 2, date: '2026-11-26', consumptionKwh: 6.5, recordedAt: '2026-11-26T14:30:00' },
+      { id: 3, date: '2026-11-25', consumptionKwh: 4.0, recordedAt: '2026-11-25T10:00:00' },
+    ];
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        ReportsStore,
+        { provide: ReportsApi, useValue: { getConsumptionRecords: () => of(multiReadingRecords) } },
+        { provide: IamStore, useValue: { historyDaysLimit: signal(30), currentPlan: signal('plus') } },
+      ],
+    });
+    const store = TestBed.inject(ReportsStore);
+    store.loadInitialData();
+    store.applyCustomRange('2026-11-25', '2026-11-26');
+
+    expect(store.dailyAggregated()).toEqual([
+      { date: '2026-11-25', consumptionKwh: 4 },
+      { date: '2026-11-26', consumptionKwh: 10 },
+    ]);
+    expect(store.total()).toBe(14);
+    expect(store.average()).toBe(7);
+    expect(store.peak()).toBe(10);
+    expect(store.chartSeries()).toEqual({
+      labels: ['25/11', '26/11'],
+      values: [4, 10],
+      isHourly: false,
+    });
+  });
+
+  it('agrupa por hora en chartSeries cuando el rango filtrado es de un solo día', () => {
+    const singleDayRecords = [
+      { id: 1, date: '2026-11-26', consumptionKwh: 2.0, recordedAt: '2026-11-26T08:00:00' },
+      { id: 2, date: '2026-11-26', consumptionKwh: 1.5, recordedAt: '2026-11-26T08:45:00' },
+      { id: 3, date: '2026-11-26', consumptionKwh: 5.0, recordedAt: '2026-11-26T14:10:00' },
+    ];
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        ReportsStore,
+        { provide: ReportsApi, useValue: { getConsumptionRecords: () => of(singleDayRecords) } },
+        { provide: IamStore, useValue: { historyDaysLimit: signal(30), currentPlan: signal('plus') } },
+      ],
+    });
+    const store = TestBed.inject(ReportsStore);
+    store.loadInitialData();
+    store.applyCustomRange('2026-11-26', '2026-11-26');
+
+    expect(store.chartSeries()).toEqual({
+      labels: ['08:00', '14:00'],
+      values: [3.5, 5],
+      isHourly: true,
+    });
+  });
 });
