@@ -1,9 +1,36 @@
-<div class="layout-container">
-  <!-- Fixed Left Sidebar -->
-  <app-sidebar />
+<div class="shell-layout" [class.no-sidebar]="!showSidebar()">
+  <!-- Sidebar condicional -->
+  @if (showSidebar()) {
+    <aside class="shell-sidebar">
+      <app-sidebar></app-sidebar>
+    </aside>
+  }
 
-  <!-- Main Routed Content Area -->
-  <main class="main-content">
-    <router-outlet />
+  <!-- Contenedor dinámico de las vistas -->
+  <main class="shell-content">
+    <div class="shell-main">
+      <router-outlet></router-outlet>
+    </div>
+
+    @if (showSidebar()) {
+      <footer class="shell-footer">
+        <span>{{ 'LEGAL.COPYRIGHT' | translate }}</span>
+        <nav class="shell-footer-links" aria-label="Legal">
+          <a
+            href="https://jouletracker.github.io/JouleTracker-LandingPage/terms.html"
+            target="_blank"
+            rel="noopener noreferrer">
+            {{ 'LEGAL.TERMS' | translate }}
+          </a>
+          <span aria-hidden="true">·</span>
+          <a
+            href="https://jouletracker.github.io/JouleTracker-LandingPage/privacy.html"
+            target="_blank"
+            rel="noopener noreferrer">
+            {{ 'LEGAL.PRIVACY' | translate }}
+          </a>
+        </nav>
+      </footer>
+    }
   </main>
 </div>

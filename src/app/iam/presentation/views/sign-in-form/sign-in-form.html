@@ -1,0 +1,191 @@
+<div class="login-page">
+  <!-- Left: Form Card -->
+  <div class="login-card">
+    <div class="brand-header">
+      <img src="logoJouletracker.png" alt="JouleTracker Logo" class="brand-logo" />
+    </div>
+    <h1 class="login-title">{{ 'AUTH.SIGN_IN_TITLE' | translate }}</h1>
+    <p class="login-subtitle">{{ 'AUTH.SIGN_IN_SUBTITLE' | translate }}</p>
+
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form" novalidate>
+      <!-- Email -->
+      <div class="form-field">
+        <span class="field-icon" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="20" height="16" x="2" y="4" rx="2"/>
+            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+          </svg>
+        </span>
+        <input
+          type="email"
+          formControlName="email"
+          [placeholder]="'AUTH.EMAIL_LABEL' | translate"
+          class="field-input"
+          autocomplete="email"
+          [class.input-error]="loginForm.get('email')?.invalid && loginForm.get('email')?.touched"
+        />
+      </div>
+      @if (loginForm.get('email')?.touched && loginForm.get('email')?.invalid) {
+        <div class="field-error" role="alert">
+          @if (loginForm.get('email')?.errors?.['required']) {
+            <span>{{ 'AUTH.EMAIL_REQUIRED' | translate }}</span>
+          } @else if (loginForm.get('email')?.errors?.['email']) {
+            <span>{{ 'AUTH.EMAIL_INVALID' | translate }}</span>
+          }
+        </div>
+      }
+
+      <!-- Password -->
+      <div class="form-field">
+        <span class="field-icon" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+        </span>
+        <input
+          [type]="showPassword() ? 'text' : 'password'"
+          formControlName="password"
+          [placeholder]="'AUTH.PASSWORD_LABEL' | translate"
+          class="field-input"
+          autocomplete="current-password"
+          [class.input-error]="loginForm.get('password')?.invalid && loginForm.get('password')?.touched"
+        />
+        <button
+          type="button"
+          class="toggle-password"
+          (click)="togglePasswordVisibility()"
+          [attr.aria-label]="'AUTH.TOGGLE_PASSWORD' | translate"
+        >
+          @if (showPassword()) {
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          } @else {
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
+          }
+        </button>
+      </div>
+      @if (loginForm.get('password')?.touched && loginForm.get('password')?.invalid) {
+        <div class="field-error" role="alert">
+          <span>{{ 'AUTH.PASSWORD_REQUIRED' | translate }}</span>
+        </div>
+      }
+
+      <!-- Remember me & Forgot password -->
+      <div class="form-options">
+        <label class="checkbox-label">
+          <input type="checkbox" formControlName="rememberMe" class="checkbox-input" />
+          <span>{{ 'AUTH.REMEMBER_ME' | translate }}</span>
+        </label>
+        <a routerLink="/recuperar-contrasena" class="forgot-link">{{ 'AUTH.FORGOT_PASSWORD' | translate }}</a>
+      </div>
+
+      <!-- Info / Error messages -->
+      @if (infoBannerKey()) {
+        <div class="info-banner" role="status">
+          <span>{{ infoBannerKey()! | translate }}</span>
+        </div>
+      }
+      @if (errorMessage()) {
+        <div class="error-banner" role="alert">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+          <span>{{ errorMessage() }}</span>
+        </div>
+      }
+      @if (showResendLink()) {
+        <div class="verify-helper">
+          <a routerLink="/verify-email" [queryParams]="currentEmailQuery" class="forgot-link">
+            {{ 'AUTH.RESEND_VERIFICATION_LINK' | translate }}
+          </a>
+        </div>
+      }
+
+      <!-- Submit -->
+      <button type="submit" class="btn-submit" [disabled]="isLoading()">
+        @if (isLoading()) {
+          <span class="spinner" aria-hidden="true"></span>
+          <span>{{ 'COMMON.LOADING' | translate }}</span>
+        } @else {
+          <span>{{ 'AUTH.SIGN_IN_BTN' | translate }}</span>
+        }
+      </button>
+    </form>
+
+    <!-- Register link -->
+    <p class="register-hint">
+      {{ 'AUTH.NO_ACCOUNT' | translate }}
+      <a routerLink="/registro">{{ 'AUTH.REGISTER_LINK' | translate }}</a>
+    </p>
+
+    <footer class="login-legal-footer">
+      <a
+        href="https://jouletracker.github.io/JouleTracker-LandingPage/terms.html"
+        target="_blank"
+        rel="noopener noreferrer">
+        {{ 'LEGAL.TERMS' | translate }}
+      </a>
+      <span aria-hidden="true">·</span>
+      <a
+        href="https://jouletracker.github.io/JouleTracker-LandingPage/privacy.html"
+        target="_blank"
+        rel="noopener noreferrer">
+        {{ 'LEGAL.PRIVACY' | translate }}
+      </a>
+    </footer>
+  </div>
+
+  <!-- Right: Promotional Content -->
+  <aside class="login-promo">
+    <h2 class="promo-title">{{ 'AUTH.SIGN_IN_PROMO_TITLE' | translate }}</h2>
+    <p class="promo-subtitle">{{ 'AUTH.SIGN_IN_PROMO_SUBTITLE' | translate }}</p>
+
+    <!-- Device illustration -->
+    <div class="promo-illustration">
+      <svg viewBox="0 0 400 280" xmlns="http://www.w3.org/2000/svg" class="devices-svg" [attr.aria-label]="'AUTH.DEVICES_ILLUSTRATION_ALT' | translate">
+        <!-- Monitor -->
+        <rect x="120" y="40" width="200" height="130" rx="8" fill="#214029"/>
+        <rect x="132" y="52" width="176" height="106" rx="4" fill="#bed4c2"/>
+        <rect x="205" y="170" width="30" height="20" fill="#214029"/>
+        <rect x="175" y="190" width="90" height="10" rx="5" fill="#214029"/>
+        <!-- Tablet (left) -->
+        <rect x="40" y="80" width="80" height="120" rx="10" fill="#214029"/>
+        <rect x="48" y="92" width="64" height="88" rx="4" fill="#bed4c2"/>
+        <circle cx="80" cy="190" r="4" fill="#dcedd5"/>
+        <!-- Phone (right) -->
+        <rect x="330" y="110" width="50" height="90" rx="8" fill="#214029"/>
+        <rect x="335" y="120" width="40" height="65" rx="3" fill="#bed4c2"/>
+        <circle cx="355" cy="192" r="3" fill="#dcedd5"/>
+      </svg>
+    </div>
+
+    <!-- Features -->
+    <div class="promo-features">
+      <div class="feature-item">
+        <div class="feature-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        </div>
+        <span>{{ 'AUTH.SIGN_IN_FEATURE_REALTIME' | translate }}</span>
+      </div>
+      <div class="feature-item">
+        <div class="feature-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        </div>
+        <span>{{ 'AUTH.SIGN_IN_FEATURE_ALERTS' | translate }}</span>
+      </div>
+      <div class="feature-item">
+        <div class="feature-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>
+        </div>
+        <span>{{ 'AUTH.SIGN_IN_FEATURE_CROSSPLATFORM' | translate }}</span>
+      </div>
+    </div>
+
+    <details class="demo-details">
+      <summary class="demo-summary">{{ 'AUTH.DEMO_ACCOUNTS_TITLE' | translate }}</summary>
+      <div class="demo-content">
+        <p><strong>{{ 'AUTH.DEMO_HOMEOWNER' | translate }}:</strong> juan&#64;gmail.com | Juan20</p>
+        <p><strong>{{ 'AUTH.DEMO_BUSINESS' | translate }}:</strong> mype&#64;jouletracker.com | Mype2026</p>
+        <p><strong>{{ 'AUTH.DEMO_ADMIN' | translate }}:</strong> admin&#64;jouletracker.com | Admin2026</p>
+      </div>
+    </details>
+  </aside>
+</div>

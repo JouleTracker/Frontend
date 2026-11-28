@@ -1,51 +1,45 @@
-import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { Observable, catchError, map, of, throwError } from 'rxjs';
 import { BaseApi } from '../../shared/infrastructure/base-api';
 import { environment } from '../../../environments/environment';
-import { AlertResource, AlertSummaryResource } from './alert-response';
-import { AlertAssembler, AlertSummaryAssembler } from './alert-assembler';
+import { AlertResource } from './alert-response';
+import { AlertAssembler } from './alert-assembler';
 import { Alert } from '../domain/model/alert.entity';
-import { AlertSummary } from '../domain/model/alert-summary.entity';
+import { IamStore } from '../../iam/application/iam.store';
+import { extractHttpErrorMessage } from '../../shared/infrastructure/http-error.util';
 
 @Injectable({
   providedIn: 'root'
 })
 export class AlertsApi extends BaseApi {
   private readonly alertAssembler = new AlertAssembler();
-  private readonly summaryAssembler = new AlertSummaryAssembler();
+  private readonly http = inject(HttpClient);
+  private readonly iamStore = inject(IamStore);
 
-  constructor(private http: HttpClient) {
-    super();
+  private get userQuery(): string {
+    const userId = this.iamStore.currentUserId();
+    return userId ? `?userId=${userId}` : '';
   }
 
-  private getCurrentUserId(): number {
-    try {
-      const raw = localStorage.getItem('userId') || localStorage.getItem('currentUserId');
-      if (raw) {
-        const parsed = Number(raw);
-        if (!Number.isNaN(parsed) && parsed > 0) return parsed;
-      }
-    } catch {
-      // ignore storage errors in tests
-    }
-    return 1;
-  }
-
-  getAlerts(userId: number = this.getCurrentUserId()): Observable<Alert[]> {
-    const params = new HttpParams().set('userId', userId);
-    return this.http.get<AlertResource[]>(`${this.baseUrl}${environment.alertsEndpointPath}`, { params }).pipe(
+  getAlerts(): Observable<Alert[]> {
+    return this.http.get<AlertResource[]>(
+      `${this.baseUrl}${environment.alertsEndpointPath}${this.userQuery}`
+    ).pipe(
       map(res => this.alertAssembler.toEntities(res)),
-      catchError(err => throwError(() => new Error('Error al cargar alertas: ' + err.message)))
+      catchError(err =>
+        throwError(() => new Error(extractHttpErrorMessage(err, 'Error loading alerts.')))
+      )
     );
   }
 
-  getCriticalAlerts(userId: number = this.getCurrentUserId()): Observable<Alert[]> {
-    const params = new HttpParams().set('userId', userId);
-    return this.http.get<AlertResource[]>(`${this.baseUrl}${environment.alertsEndpointPath}/critical`, { params }).pipe(
+  getCriticalAlerts(): Observable<Alert[]> {
+    return this.http.get<AlertResource[]>(
+      `${this.baseUrl}${environment.alertsEndpointPath}/critical${this.userQuery}`
+    ).pipe(
       map(res => this.alertAssembler.toEntities(res)),
       catchError(() =>
-        this.getAlerts(userId).pipe(
+        this.getAlerts().pipe(
           map(alerts => alerts.filter(a => a.isCritical)),
           catchError(() => of([]))
         )
@@ -53,31 +47,19 @@ export class AlertsApi extends BaseApi {
     );
   }
 
-  markAsRead(alertId: number): Observable<Alert> {
+  getRecentAlerts(): Observable<Alert[]> {
+    return this.getAlerts();
+  }
+
+  markAsRead(id: number): Observable<Alert> {
     return this.http.patch<AlertResource>(
-      `${this.baseUrl}${environment.alertsEndpointPath}/${alertId}/read`,
+      `${this.baseUrl}${environment.alertsEndpointPath}/${id}/read`,
       {}
     ).pipe(
       map(res => this.alertAssembler.toEntity(res)),
-      catchError(err => throwError(() => new Error('Error al marcar alerta como leída: ' + err.message)))
-    );
-  }
-
-  getRecentAlerts(userId: number = this.getCurrentUserId()): Observable<Alert[]> {
-    return this.getAlerts(userId);
-  }
-
-  getSummary(userId: number = this.getCurrentUserId()): Observable<AlertSummary> {
-    const params = new HttpParams().set('userId', userId);
-    return this.http.get<AlertSummaryResource[] | AlertSummaryResource>(
-      `${this.baseUrl}${environment.alertSummariesEndpointPath}`,
-      { params }
-    ).pipe(
-      map(res => {
-        const item = Array.isArray(res) ? res[0] : res;
-        return this.summaryAssembler.toEntity(item);
-      }),
-      catchError(err => throwError(() => new Error('Error al cargar resumen de alertas: ' + err.message)))
+      catchError(err =>
+        throwError(() => new Error(extractHttpErrorMessage(err, 'Error marking alert as read.')))
+      )
     );
   }
 }

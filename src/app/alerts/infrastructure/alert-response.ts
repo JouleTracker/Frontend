@@ -13,24 +13,15 @@ export interface AlertResource extends BaseResource {
   maintenanceDueDate?: string;
   timestamp?: string;
   timeAgo?: string;
-  status?: AlertStatus;
+  status?: AlertStatus | string;
   severity?: AlertSeverity | string;
-  title?: string;
+  title: string;
   description?: string;
   message?: string;
   actionUrl?: string;
   read?: boolean;
   device?: string;
   powerKw?: number;
-}
-
-export interface AlertSummaryResource extends BaseResource {
-  userId?: number;
-  activeCount: number;
-  resolvedCount: number;
-  totalCount: number;
-  reductionPercentage?: number;
-  reductionLabel?: string;
 }
 
 export type AlertResponse = AlertResource[];

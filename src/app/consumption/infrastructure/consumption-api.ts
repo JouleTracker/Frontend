@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Observable, catchError, map, of, throwError } from 'rxjs';
 import { BaseApi } from '../../shared/infrastructure/base-api';
@@ -27,6 +27,8 @@ import { DeviceDistribution } from '../domain/model/device-distribution.entity';
 import { ComparativeConsumption } from '../domain/model/comparative-consumption.entity';
 import { ConsumptionHistory } from '../domain/model/consumption-history.entity';
 import { MonthlyGoal } from '../domain/model/monthly-goal.entity';
+import { IamStore } from '../../iam/application/iam.store';
+import { extractHttpErrorMessage } from '../../shared/infrastructure/http-error.util';
 
 @Injectable({
   providedIn: 'root'
@@ -38,72 +40,99 @@ export class ConsumptionApi extends BaseApi {
   private readonly comparativeAssembler = new ComparativeConsumptionAssembler();
   private readonly historyAssembler = new ConsumptionHistoryAssembler();
   private readonly monthlyGoalAssembler = new MonthlyGoalAssembler();
+  private readonly http = inject(HttpClient);
+  private readonly iamStore = inject(IamStore);
 
-  constructor(private http: HttpClient) {
-    super();
+  /**
+   * Cada usuario consulta únicamente sus propios datos (filtro por userId en db.json).
+   */
+  private get userQuery(): string {
+    const userId = this.iamStore.currentUserId();
+    return userId ? `userId=${userId}` : '';
   }
 
   private getCurrentUserId(): number {
-    try {
-      const raw = localStorage.getItem('userId') || localStorage.getItem('currentUserId');
-      if (raw) {
-        const parsed = Number(raw);
-        if (!Number.isNaN(parsed) && parsed > 0) return parsed;
-      }
-    } catch {
-      // ignore storage errors in tests
-    }
-    return 1;
+    return this.iamStore.currentUserId() ?? 1;
   }
 
-  getSummary(): Observable<ConsumptionSummary> {
+  private withUser(endpoint: string, extraQuery = ''): string {
+    const parts = [this.userQuery, extraQuery].filter(Boolean);
+    const query = parts.length ? `?${parts.join('&')}` : '';
+    return `${this.baseUrl}${endpoint}${query}`;
+  }
+
+  getSummary(period: 'dia' | 'semana' | 'mes' | 'ano' = 'mes'): Observable<ConsumptionSummary | null> {
     return this.http.get<ConsumptionSummaryResource[] | ConsumptionSummaryResource>(
-      `${this.baseUrl}${environment.consumptionSummariesEndpointPath}`
+      this.withUser(environment.consumptionSummariesEndpointPath, `period=${period}`)
     ).pipe(
       map(res => {
         const item = Array.isArray(res) ? res[0] : res;
-        return this.summaryAssembler.toEntity(item);
+        return item ? this.summaryAssembler.toEntity(item) : null;
       }),
-      catchError(err => throwError(() => new Error('Error al cargar resumen de consumo: ' + err.message)))
+      catchError(err =>
+        throwError(() => new Error(extractHttpErrorMessage(err, 'Error loading consumption summary.')))
+      )
     );
   }
 
   getEnergyReadings(period: 'dia' | 'semana' | 'mes' | 'ano' = 'semana'): Observable<EnergyReading> {
-    return this.http.get<EnergyReadingResource[]>(
-      `${this.baseUrl}${environment.energyReadingsEndpointPath}?period=${period}`
+    return this.http.get<EnergyReadingResource[] | EnergyReadingResource>(
+      this.withUser(environment.energyReadingsEndpointPath, `period=${period}`)
     ).pipe(
       map(res => {
-        const item = res && res.length > 0 ? res[0] : { id: 0, period, labels: [], values: [] };
-        return this.readingAssembler.toEntity(item);
+        const list = Array.isArray(res) ? res : (res ? [res] : []);
+        if (list.length === 0) {
+          return this.readingAssembler.toEntity({ id: 0, period, labels: [], values: [] });
+        }
+        // Legacy mock format: single item already containing { labels, values }
+        if (Array.isArray(list[0].labels) && Array.isArray(list[0].values)) {
+          return this.readingAssembler.toEntity(list[0]);
+        }
+        // Backend format: array of point-based readings { id, label, kwh, ... }
+        const grouped: EnergyReadingResource = {
+          id: list[0].id ?? 1,
+          period,
+          labels: list.map((point, i) => point.label ?? `#${i + 1}`),
+          values: list.map(point => Number((point.kwh ?? 0).toFixed(2)))
+        };
+        return this.readingAssembler.toEntity(grouped);
       }),
-      catchError(err => throwError(() => new Error('Error al cargar lecturas de energía: ' + err.message)))
+      catchError(err =>
+        throwError(() => new Error(extractHttpErrorMessage(err, 'Error loading energy readings.')))
+      )
     );
   }
 
-  getDeviceDistribution(): Observable<DeviceDistribution[]> {
+  getDeviceDistribution(period: 'dia' | 'semana' | 'mes' | 'ano' = 'mes'): Observable<DeviceDistribution[]> {
     return this.http.get<DeviceDistributionResource[]>(
-      `${this.baseUrl}${environment.deviceDistributionsEndpointPath}`
+      this.withUser(environment.deviceDistributionsEndpointPath, `period=${period}`)
     ).pipe(
       map(res => this.distributionAssembler.toEntities(res)),
-      catchError(err => throwError(() => new Error('Error al cargar distribución por dispositivos: ' + err.message)))
+      catchError(err =>
+        throwError(() => new Error(extractHttpErrorMessage(err, 'Error loading device distribution.')))
+      )
     );
   }
 
-  getComparativeConsumption(): Observable<ComparativeConsumption[]> {
+  getComparativeConsumption(period: 'dia' | 'semana' | 'mes' | 'ano' = 'mes'): Observable<ComparativeConsumption[]> {
     return this.http.get<ComparativeConsumptionResource[]>(
-      `${this.baseUrl}${environment.comparativeConsumptionsEndpointPath}`
+      this.withUser(environment.comparativeConsumptionsEndpointPath, `period=${period}`)
     ).pipe(
       map(res => this.comparativeAssembler.toEntities(res)),
-      catchError(err => throwError(() => new Error('Error al cargar comparativa de consumo: ' + err.message)))
+      catchError(err =>
+        throwError(() => new Error(extractHttpErrorMessage(err, 'Error loading comparative consumption.')))
+      )
     );
   }
 
-  getConsumptionHistory(): Observable<ConsumptionHistory[]> {
+  getConsumptionHistory(period: 'dia' | 'semana' | 'mes' | 'ano' = 'mes'): Observable<ConsumptionHistory[]> {
     return this.http.get<ConsumptionHistoryResource[]>(
-      `${this.baseUrl}${environment.consumptionHistoriesEndpointPath}`
+      this.withUser(environment.consumptionHistoriesEndpointPath, `period=${period}`)
     ).pipe(
       map(res => this.historyAssembler.toEntities(res)),
-      catchError(err => throwError(() => new Error('Error al cargar historial de consumo: ' + err.message)))
+      catchError(err =>
+        throwError(() => new Error(extractHttpErrorMessage(err, 'Error loading consumption history.')))
+      )
     );
   }
 

@@ -1,7 +1,7 @@
 <div class="alerts-widget card-container">
   <div class="widget-header">
-    <h3 class="widget-title">Alertas recientes</h3>
-    <a routerLink="/alertas" class="view-all-link">Ver todas</a>
+    <h3 class="widget-title">{{ 'ALERTS.RECENT_TITLE' | translate }}</h3>
+    <a routerLink="/alertas" class="view-all-link">{{ 'ALERTS.VIEW_ALL' | translate }}</a>
   </div>
 
   <div class="alerts-list">
@@ -9,7 +9,7 @@
       <div class="alert-item" [ngClass]="alert.severity">
         <div class="alert-icon-wrapper">
           <mat-icon class="alert-icon">
-            {{ alert.severity === 'warning' ? 'warning_amber' : 'info_outline' }}
+            {{ alert.severity === 'error' ? 'error_outline' : alert.severity === 'warning' ? 'warning_amber' : 'info_outline' }}
           </mat-icon>
         </div>
         <div class="alert-content">
@@ -21,6 +21,8 @@
         </div>
         <mat-icon class="chevron-icon">chevron_right</mat-icon>
       </div>
+    } @empty {
+      <p class="alert-empty">{{ 'ALERTS.NO_RECENT' | translate }}</p>
     }
   </div>
 </div>

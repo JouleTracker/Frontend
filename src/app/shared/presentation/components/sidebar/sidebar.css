@@ -1,22 +1,18 @@
 :host {
   display: block;
+  height: 100%;
 }
 
 .sidebar {
   width: 250px;
-  height: 100vh;
-  position: fixed;
-  top: 0;
-  left: 0;
-  bottom: 0;
+  height: 100%;
   background-color: #ffffff;
   border-right: 1px solid #e5e7eb;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 24px 16px 20px 16px;
+  padding: 20px 14px 16px 14px;
   box-sizing: border-box;
-  z-index: 1000;
   user-select: none;
 }
 
@@ -26,7 +22,7 @@
 }
 
 .sidebar-header {
-  padding: 4px 8px 26px 8px;
+  padding: 4px 8px 20px 8px;
   display: flex;
   align-items: center;
 }
@@ -54,19 +50,19 @@
   padding-bottom: 0 !important;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
-/* Material List Item customizations */
+/* Material List Item */
 .nav-item {
   border-radius: 12px !important;
-  margin-bottom: 3px;
-  min-height: 46px !important;
-  height: 46px !important;
+  min-height: 44px !important;
+  height: 44px !important;
   color: #374151 !important;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
   padding-left: 12px !important;
-  padding-right: 12px !important;
+  padding-right: 10px !important;
+  position: relative;
 }
 
 .nav-item:hover {
@@ -75,43 +71,69 @@
 
 .nav-icon {
   color: #1f2937 !important;
-  margin-right: 14px !important;
-  font-size: 22px !important;
-  width: 22px !important;
-  height: 22px !important;
+  margin-right: 12px !important;
+  font-size: 21px !important;
+  width: 21px !important;
+  height: 21px !important;
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
 }
 
 .nav-label {
-  font-size: 14.5px !important;
+  font-size: 14px !important;
   font-weight: 500 !important;
   letter-spacing: -0.15px;
   color: inherit !important;
 }
 
-/* Active item matching the screenshot's green pill */
+/* Active item */
 .nav-item.active {
   background-color: #dff2e1 !important;
   color: #0f172a !important;
 }
 
-.nav-item.active .nav-icon {
-  color: #14532d !important;
-}
-
+.nav-item.active .nav-icon,
 .nav-item.active .nav-label {
-  font-weight: 600 !important;
   color: #14532d !important;
+  font-weight: 600 !important;
 }
 
-/* Eco banner card */
+/* Candado y badge */
+.lock-indicator {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.plan-badge {
+  font-size: 9px;
+  font-weight: 800;
+  background-color: #f3f4f6;
+  color: #6b7280;
+  padding: 1px 5px;
+  border-radius: 6px;
+  border: 1px solid #e5e7eb;
+}
+
+.lock-icon {
+  font-size: 14px !important;
+  width: 14px !important;
+  height: 14px !important;
+  color: #9ca3af;
+}
+
+.locked-item:hover .lock-icon {
+  color: #d97706;
+}
+
+/* Eco banner */
 .sidebar-eco-card {
   background-color: #dcfce7;
   border-radius: 16px;
-  padding: 16px 14px;
-  margin: 16px 0 10px 0;
+  padding: 14px 12px;
+  margin: 12px 0 8px 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -119,40 +141,40 @@
 }
 
 .eco-icon-wrapper {
-  color: #16a34a;
-  margin-bottom: 6px;
-}
-
-.eco-icon {
-  font-size: 28px;
-  width: 28px;
-  height: 28px;
-}
-
-.eco-title {
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: #14532d;
-  line-height: 1.25;
+  color: #166534;
   margin-bottom: 4px;
 }
 
-.eco-desc {
-  font-size: 0.72rem;
-  color: #166534;
-  margin: 0;
-  line-height: 1.3;
+.eco-icon {
+  font-size: 24px;
+  width: 24px;
+  height: 24px;
 }
 
-/* User profile card at bottom */
+.eco-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #14532d;
+  line-height: 1.25;
+  margin-bottom: 3px;
+}
+
+.eco-desc {
+  font-size: 0.7rem;
+  color: #166534;
+  margin: 0;
+  line-height: 1.25;
+}
+
+/* Footer / Usuario */
 .sidebar-footer {
-  padding-top: 16px;
+  padding-top: 10px;
 }
 
 .user-card {
-  background-color: #ebebeb;
-  border-radius: 16px;
-  padding: 8px 12px;
+  background-color: #f3f4f6;
+  border-radius: 14px;
+  padding: 8px 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -162,14 +184,14 @@
 .user-info-wrapper {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
   flex: 1;
 }
 
 .user-avatar {
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   border-radius: 10px;
   background-color: #ede9fe;
   display: flex;
@@ -180,9 +202,9 @@
 
 .avatar-icon {
   color: #7c3aed;
-  font-size: 22px;
-  width: 22px;
-  height: 22px;
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
 }
 
 .user-details {
@@ -192,40 +214,357 @@
   overflow: hidden;
 }
 
+.name-plan-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .user-name {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   color: #111827;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  line-height: 1.25;
+}
+
+.user-plan-pill {
+  font-size: 8.5px;
+  font-weight: 800;
+  background-color: #dcfce7;
+  color: #15803d;
+  padding: 1px 5px;
+  border-radius: 4px;
+  line-height: 1.2;
 }
 
 .user-email {
-  font-size: 11px;
+  font-size: 10.5px;
   color: #6b7280;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  line-height: 1.2;
-  margin-top: 2px;
+  margin-top: 1px;
 }
 
-.action-btn {
-  color: #111827 !important;
-  width: 32px !important;
-  height: 32px !important;
+.logout-btn {
+  color: #dc2626 !important;
+  width: 30px !important;
+  height: 30px !important;
   padding: 0 !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  flex-shrink: 0;
 }
 
-.action-btn mat-icon {
-  font-size: 20px;
-  width: 20px;
-  height: 20px;
-  line-height: 20px;
+.logout-icon {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+}
+
+/* Contenedor del encabezado: Logo a la izquierda, switch a la derecha */
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.25rem 0.75rem 0.25rem;
+}
+
+/* Pastilla contenedora del selector de idioma */
+.lang-switch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background-color: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 9999px;
+  padding: 0.2rem 0.45rem;
+  user-select: none;
+}
+
+/* Botón individual (ES / EN) */
+.lang-btn {
+  background: transparent;
+  border: none;
+  outline: none;
+  cursor: pointer;
+  padding: 0.15rem 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #64748b;
+  border-radius: 9999px;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  line-height: 1;
+}
+
+.lang-btn:hover {
+  color: #0f172a;
+}
+
+/* Estado activo del idioma seleccionado */
+.lang-btn.active {
+  background-color: #ffffff;
+  color: #16a34a; /* Verde JouleTracker */
+  font-weight: 800;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+/* Barra separadora entre idiomas */
+.lang-divider {
+  font-size: 0.7rem;
+  color: #cbd5e1;
+  pointer-events: none;
+}
+
+/* Elementos solo visibles en móvil / drawer */
+.mobile-top-bar { display: none; }
+.drawer-backdrop { display: none; }
+.drawer-header-mobile { display: none; }
+.desktop-only { display: flex; }
+
+@media (max-width: 768px) {
+  :host { height: auto; }
+  .desktop-only { display: none !important; }
+
+  .mobile-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    padding: 0 16px;
+    background-color: #ffffff;
+    box-sizing: border-box;
+    width: 100%;
+  }
+
+  .mobile-menu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    background: none;
+    border: none;
+    border-radius: 8px;
+    color: #1f2937;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+    padding: 0;
+  }
+
+  .mobile-menu-btn:hover { background-color: #f3f4f6; }
+  .mobile-menu-btn mat-icon { font-size: 24px; width: 24px; height: 24px; }
+
+  .mobile-logo-link { display: inline-flex; align-items: center; }
+  .mobile-logo-image { height: 32px; width: auto; object-fit: contain; }
+
+  .drawer-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background-color: rgba(17, 24, 39, 0.45);
+    z-index: 1150;
+    backdrop-filter: blur(2px);
+    animation: drawerFadeIn 0.2s ease-out;
+  }
+
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 280px;
+    max-width: 85vw;
+    height: 100vh;
+    background-color: #ffffff;
+    z-index: 1200;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    transform: translateX(-100%);
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    padding: 16px 14px;
+    box-sizing: border-box;
+    overflow-y: auto;
+  }
+
+  .sidebar.drawer-open {
+    transform: translateX(0);
+  }
+
+  .drawer-header-mobile {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px 12px;
+    border-bottom: 1px solid #f3f4f6;
+    margin-bottom: 10px;
+  }
+
+  .drawer-logo-image { height: 30px; width: auto; }
+
+  .drawer-close-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    background: none;
+    border: none;
+    border-radius: 8px;
+    color: #4b5563;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    padding: 0;
+  }
+
+  .drawer-close-btn:hover { background-color: #f3f4f6; color: #111827; }
+  .drawer-close-btn mat-icon { font-size: 20px; width: 20px; height: 20px; }
+
+  .sidebar-nav { width: 100%; }
+  .nav-list { flex-direction: column; gap: 3px; width: 100%; }
+  .nav-item { min-height: 44px !important; height: 44px !important; border-radius: 12px !important; }
+  .sidebar-eco-card { display: flex; margin: 10px 0; }
+  .sidebar-footer { padding-top: 10px; border-top: 1px solid #f3f4f6; }
+}
+
+@keyframes drawerFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.sidebar-legal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 10.5px;
+  color: #6b7280;
+}
+
+.sidebar-legal a {
+  color: #4b5563;
+  text-decoration: none;
+}
+
+.sidebar-legal a:hover {
+  color: #214029;
+  text-decoration: underline;
+}
+
+/* Barra compacta de accesibilidad (A- / A+ y Alto Contraste) */
+.sidebar-a11y-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.a11y-font-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background-color: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 3px 6px;
+}
+
+.a11y-pill-btn {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #1f2937;
+  cursor: pointer;
+  line-height: 1.2;
+}
+
+.a11y-pill-btn:hover:not(:disabled) {
+  background-color: #dff2e1;
+  color: #14532d;
+}
+
+.a11y-pill-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.a11y-scale-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #4b5563;
+  min-width: 30px;
+  text-align: center;
+}
+
+.a11y-contrast-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background-color: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #374151;
+  cursor: pointer;
+  line-height: 1.2;
+}
+
+.a11y-contrast-btn.active {
+  background-color: #0f172a;
+  border-color: #0f172a;
+  color: #ffffff;
+}
+
+.a11y-contrast-icon {
+  font-size: 14px;
+  width: 14px;
+  height: 14px;
+}
+
+/* Soporte global de alto contraste aplicado al root */
+:host-context(html.high-contrast) .sidebar {
+  background-color: #090d16;
+  color: #ffffff;
+  border-right-color: #ffffff;
+}
+
+:host-context(html.high-contrast) .nav-item {
+  color: #ffffff !important;
+}
+
+:host-context(html.high-contrast) .nav-item.active {
+  background-color: #facc15 !important;
+  color: #090d16 !important;
+}
+
+:host-context(html.high-contrast) .nav-item.active .nav-icon,
+:host-context(html.high-contrast) .nav-item.active .nav-label {
+  color: #090d16 !important;
+}
+
+:host-context(html.high-contrast) .user-card,
+:host-context(html.high-contrast) .a11y-font-group,
+:host-context(html.high-contrast) .a11y-contrast-btn {
+  background-color: #111827;
+  border-color: #ffffff;
+  color: #ffffff;
+}
+
+:host-context(html.high-contrast) .user-name,
+:host-context(html.high-contrast) .user-email,
+:host-context(html.high-contrast) .a11y-scale-label {
+  color: #ffffff;
 }

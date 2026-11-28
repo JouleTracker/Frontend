@@ -1,7 +1,19 @@
-import { Injectable, OnDestroy, computed, signal } from '@angular/core';
+import { Injectable, OnDestroy, computed, effect, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { TranslateService } from '@ngx-translate/core';
 import { AlertsApi } from '../infrastructure/alerts-api';
 import { Alert } from '../domain/model/alert.entity';
-import { AlertSummary } from '../domain/model/alert-summary.entity';
+import { IamStore } from '../../iam/application/iam.store';
+import { environment } from '../../../environments/environment';
+
+interface SensorItem {
+  id: number;
+  userId: number;
+  name: string;
+  todayKwh: number;
+  recommendedDailyKwh: number | null;
+  assignedDeviceName?: string;
+}
 
 @Injectable({
   providedIn: 'root'
@@ -11,9 +23,6 @@ export class AlertsStore implements OnDestroy {
   readonly alerts = this.alertsSignal.asReadonly();
 
   private readonly criticalAlertsSignal = signal<Alert[]>([]);
-
-  private readonly summarySignal = signal<AlertSummary | null>(null);
-  readonly summary = this.summarySignal.asReadonly();
 
   private readonly selectedCategorySignal = signal<string>('Todos');
   readonly selectedCategory = this.selectedCategorySignal.asReadonly();
@@ -76,31 +85,22 @@ export class AlertsStore implements OnDestroy {
     return result;
   });
 
-  readonly totalCount = computed(() => {
-    return this.alertsSignal().length || (this.summarySignal()?.totalCount ?? 0);
-  });
+  readonly totalCount = computed(() => this.alertsSignal().length);
+  readonly activeCount = computed(() => this.alertsSignal().filter(a => a.status === 'Activa').length);
+  readonly resolvedCount = computed(() =>
+    this.alertsSignal().filter(a => a.status === 'Leída' || a.status === 'Resuelta').length
+  );
 
-  readonly activeCount = computed(() => {
-    const activeFromList = this.alertsSignal().filter(a => a.status === 'Activa').length;
-    return this.alertsSignal().length > 0 ? activeFromList : (this.summarySignal()?.activeCount ?? 0);
-  });
+  private readonly http = inject(HttpClient);
+  private readonly translate = inject(TranslateService);
 
-  readonly resolvedCount = computed(() => {
-    const resolvedFromList = this.alertsSignal().filter(a => a.status === 'Resuelta' || a.status === 'Leída').length;
-    return this.alertsSignal().length > 0 ? resolvedFromList : (this.summarySignal()?.resolvedCount ?? 0);
-  });
-
-  readonly reductionPercentage = computed(() => {
-    return this.summarySignal()?.reductionPercentage ?? 25;
-  });
-
-  readonly reductionLabel = computed(() => {
-    return this.summarySignal()?.reductionLabel ?? 'vs mes anterior';
-  });
-
-  constructor(private api: AlertsApi) {
-    this.loadAll();
-    this.startAutoRefresh();
+  constructor(private api: AlertsApi, private iamStore: IamStore) {
+    effect(() => {
+      const userId = this.iamStore.currentUserId();
+      if (userId) {
+        this.loadAll();
+      }
+    });
   }
 
   ngOnDestroy(): void {
@@ -122,13 +122,56 @@ export class AlertsStore implements OnDestroy {
   }
 
   loadAll(): void {
+    const userId = this.iamStore.currentUserId();
     this.loadingSignal.set(true);
     this.errorSignal.set(null);
 
+    // 1. Cargar las alertas guardadas en la API
     this.api.getAlerts().subscribe({
-      next: data => {
-        this.alertsSignal.set(data);
-        this.loadingSignal.set(false);
+      next: dbAlerts => {
+        // 2. Consultar los sensores del usuario para evaluar excesos en tiempo real si el backend no los emitió aún
+        const sensorsEndpoint = `${environment.apiBaseUrl}${environment.sensorsEndpointPath}?userId=${userId}`;
+        this.http.get<SensorItem[]>(sensorsEndpoint).subscribe({
+          next: sensors => {
+            const dynamicSensorAlerts: Alert[] = [];
+
+            // Detectar cualquier sensor que supere su límite recomendado sin duplicar alertas ya generadas por el backend
+            sensors.forEach(sensor => {
+              const alreadyInBackend = dbAlerts.some(
+                a =>
+                  a.sensorId === sensor.id ||
+                  (a.status === 'Activa' && a.title.toLowerCase().includes(sensor.name.toLowerCase()))
+              );
+              if (!alreadyInBackend && sensor.recommendedDailyKwh && sensor.todayKwh > sensor.recommendedDailyKwh) {
+                dynamicSensorAlerts.push(
+                  new Alert({
+                    id: 9000 + sensor.id,
+                    sensorId: sensor.id,
+                    title: this.translate.instant('ALERTS.DYNAMIC_LIMIT_TITLE', { name: sensor.name }),
+                    description: this.translate.instant('ALERTS.DYNAMIC_LIMIT_DESC', {
+                      device: sensor.assignedDeviceName ?? sensor.name,
+                      today: sensor.todayKwh.toFixed(2),
+                      limit: sensor.recommendedDailyKwh.toFixed(2)
+                    }),
+                    timeAgo: this.translate.instant('ALERTS.TIME_NOW'),
+                    severity: 'warning',
+                    actionUrl: '/dispositivos',
+                    status: 'Activa'
+                  })
+                );
+              }
+            });
+
+            // Combinar alertas dinámicas al inicio de la lista
+            this.alertsSignal.set([...dynamicSensorAlerts, ...dbAlerts]);
+            this.loadingSignal.set(false);
+          },
+          error: () => {
+            // Si falla la consulta de sensores, al menos mostrar las alertas de la API
+            this.alertsSignal.set(dbAlerts);
+            this.loadingSignal.set(false);
+          }
+        });
       },
       error: err => {
         this.errorSignal.set(err.message);
@@ -137,7 +180,6 @@ export class AlertsStore implements OnDestroy {
     });
 
     this.loadCriticalAlerts();
-    this.loadSummary();
   }
 
   refreshSilent(): void {
@@ -146,7 +188,6 @@ export class AlertsStore implements OnDestroy {
       error: () => {}
     });
     this.loadCriticalAlerts();
-    this.loadSummary();
   }
 
   loadCriticalAlerts(): void {
@@ -156,36 +197,92 @@ export class AlertsStore implements OnDestroy {
     });
   }
 
-  loadSummary(): void {
-    this.api.getSummary().subscribe({
-      next: summary => this.summarySignal.set(summary),
-      error: err => console.error('Error cargando métricas agregadas de alertas:', err)
-    });
-  }
-
-  markAsRead(alertId: number): void {
-    this.updatingIdSignal.set(alertId);
-    this.api.markAsRead(alertId).subscribe({
-      next: updated => {
-        this.alertsSignal.update(list =>
-          list.map(item => (item.id === alertId ? updated : item))
-        );
-        this.criticalAlertsSignal.update(list => list.filter(item => item.id !== alertId));
-        this.updatingIdSignal.set(null);
-        this.loadSummary();
-      },
-      error: err => {
-        this.errorSignal.set(err.message);
-        this.updatingIdSignal.set(null);
-      }
-    });
-  }
-
   selectCategory(category: string): void {
     this.selectedCategorySignal.set(category);
   }
 
   setSort(sort: string): void {
     this.selectedSortSignal.set(sort);
+  }
+
+  /**
+   * Marca una alerta como leída / resuelta en el backend y en la sesión actual.
+   */
+  markAsRead(id: number): void {
+    this.updatingIdSignal.set(id);
+    this.alertsSignal.update(list =>
+      list.map(a =>
+        a.id === id
+          ? new Alert({
+              id: a.id,
+              userId: a.userId,
+              sensorId: a.sensorId,
+              category: a.category,
+              deviceId: a.deviceId,
+              title: a.title,
+              description: a.description,
+              message: a.message,
+              timeAgo: a.timeAgo,
+              severity: 'info',
+              actionUrl: a.actionUrl,
+              read: true,
+              status: 'Leída'
+            })
+          : a
+      )
+    );
+    this.criticalAlertsSignal.update(list => list.filter(item => item.id !== id));
+
+    if (id < 9000) {
+      this.api.markAsRead(id).subscribe({
+        next: updated => {
+          this.alertsSignal.update(list => list.map(item => (item.id === id ? updated : item)));
+          this.updatingIdSignal.set(null);
+        },
+        error: () => {
+          this.updatingIdSignal.set(null);
+        }
+      });
+    } else {
+      this.updatingIdSignal.set(null);
+    }
+  }
+
+  /**
+   * Marca todas las alertas activas como leídas.
+   */
+  markAllAsRead(): void {
+    const activePersisted = this.alertsSignal().filter(
+      a => a.status === 'Activa' && a.id < 9000
+    );
+
+    this.alertsSignal.update(list =>
+      list.map(a =>
+        new Alert({
+          id: a.id,
+          userId: a.userId,
+          sensorId: a.sensorId,
+          category: a.category,
+          deviceId: a.deviceId,
+          title: a.title,
+          description: a.description,
+          message: a.message,
+          timeAgo: a.timeAgo,
+          severity: 'info',
+          actionUrl: a.actionUrl,
+          read: true,
+          status: 'Leída'
+        })
+      )
+    );
+    this.criticalAlertsSignal.set([]);
+
+    activePersisted.forEach(alert => {
+      this.api.markAsRead(alert.id).subscribe({
+        error: () => {
+          // Ignore individual failures during bulk read
+        }
+      });
+    });
   }
 }

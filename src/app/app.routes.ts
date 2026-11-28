@@ -1,5 +1,7 @@
 import { Routes } from '@angular/router';
+import { iamGuard, adminGuard, homeownerGuard, businessGuard } from './iam/infrastructure/iam.guard';
 
+// ── Vistas del Cliente (Hogar & Negocio) ──
 const homeView = () =>
   import('./shared/presentation/views/home-view/home-view.component').then((m) => m.HomeViewComponent);
 
@@ -9,26 +11,82 @@ const consumptionRoutes = () =>
 const devicesRoutes = () =>
   import('./devices/presentation/devices.routes').then((m) => m.devicesRoutes);
 
-const sensorsView = () =>
-  import('./devices/presentation/views/sensors-view/sensors-view.component').then((m) => m.SensorsViewComponent);
+const businessRoutes = () =>
+  import('./business/presentation/business.routes').then((m) => m.businessRoutes);
+
+const iotRoutes = () =>
+  import('./iot/presentation/iot.routes').then((m) => m.iotRoutes);
 
 const alertsRoutes = () =>
   import('./alerts/presentation/alerts.routes').then((m) => m.alertsRoutes);
 
-const blankPage = () =>
-  import('./shared/presentation/views/blank-page/blank-page').then((m) => m.BlankPage);
+const recommendationsRoutes = () =>
+  import('./recommendations/presentation/recommendations.routes').then((m) => m.recommendationsRoutes);
+
+const reportsRoutes = () =>
+  import('./reports/presentation/reports.routes').then((m) => m.reportsRoutes);
+
+const configurationView = () =>
+  import('./settings/presentation/views/configuration-view/configuration-view.component').then(
+    (m) => m.ConfigurationViewComponent
+  );
+
+// ── Vista de Administración ──
+const adminDashboardView = () =>
+  import('./admin/presentation/views/admin-dashboard/admin-dashboard').then(
+    (m) => m.AdminDashboardComponent
+  );
 
 const baseTitle = 'JouleTracker';
 
 export const routes: Routes = [
-  { path: 'inicio', loadComponent: homeView, title: `${baseTitle} - Inicio` },
-  { path: 'consumo', loadChildren: consumptionRoutes },
-  { path: 'dispositivos', loadChildren: devicesRoutes },
-  { path: 'sensores', loadComponent: sensorsView, title: `${baseTitle} - Sensores` },
-  { path: 'alertas', loadChildren: alertsRoutes },
-  { path: 'reportes', loadComponent: blankPage, title: `${baseTitle} - Reportes` },
-  { path: 'recomendaciones', loadComponent: blankPage, title: `${baseTitle} - Recomendaciones` },
-  { path: 'configuracion', loadComponent: blankPage, title: `${baseTitle} - Configuración` },
-  { path: '', redirectTo: 'inicio', pathMatch: 'full' },
-  { path: '**', redirectTo: 'inicio' }
+  { path: '', redirectTo: 'login', pathMatch: 'full' },
+
+  // ── Módulo de Administración de Plataforma ──
+  { path: 'admin', redirectTo: 'admin/usuarios', pathMatch: 'full' },
+  {
+    path: 'admin/usuarios',
+    loadComponent: adminDashboardView,
+    data: { tab: 'users' },
+    canActivate: [iamGuard, adminGuard],
+    title: 'ROUTES.ADMIN_USERS'
+  },
+  {
+    path: 'admin/alertas',
+    loadComponent: adminDashboardView,
+    data: { tab: 'alert' },
+    canActivate: [iamGuard, adminGuard],
+    title: 'ROUTES.ADMIN_ALERTS'
+  },
+  {
+    path: 'admin/recomendaciones',
+    loadComponent: adminDashboardView,
+    data: { tab: 'recommendation' },
+    canActivate: [iamGuard, adminGuard],
+    title: 'ROUTES.ADMIN_RECOMMENDATIONS'
+  },
+
+  // ── Rutas de Clientes (Homeowner & Business) ──
+  { path: 'inicio', loadComponent: homeView, canActivate: [iamGuard, homeownerGuard], title: 'ROUTES.HOME' },
+  { path: 'consumo', loadChildren: consumptionRoutes, canActivate: [iamGuard, homeownerGuard] },
+  { path: 'dispositivos', loadChildren: devicesRoutes, canActivate: [iamGuard, homeownerGuard] },
+
+  // ── Exclusivo MYPE: Áreas de Negocio (US-31, US-33) ──
+  { path: 'areas', loadChildren: businessRoutes, canActivate: [iamGuard, businessGuard], title: 'ROUTES.BUSINESS_AREAS' },
+
+  { path: 'sensores', loadChildren: iotRoutes, canActivate: [iamGuard, homeownerGuard] },
+  { path: 'alertas', loadChildren: alertsRoutes, canActivate: [iamGuard, homeownerGuard] },
+  { path: 'recomendaciones', loadChildren: recommendationsRoutes, canActivate: [iamGuard, homeownerGuard], title: 'ROUTES.RECOMMENDATIONS' },
+  { path: 'recommendations', redirectTo: 'recomendaciones', pathMatch: 'full' },
+  { path: 'reportes', loadChildren: reportsRoutes, canActivate: [iamGuard, homeownerGuard], title: 'ROUTES.REPORTS' },
+  { path: 'reports', redirectTo: 'reportes', pathMatch: 'full' },
+  { path: 'configuracion', loadComponent: configurationView, canActivate: [iamGuard, homeownerGuard], title: 'ROUTES.SETTINGS' },
+
+  // ── IAM ──
+  {
+    path: '',
+    loadChildren: () => import('./iam/presentation/iam.routes').then((m) => m.iamRoutes)
+  },
+
+  { path: '**', redirectTo: 'login' }
 ];

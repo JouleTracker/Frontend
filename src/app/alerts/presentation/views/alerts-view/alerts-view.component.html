@@ -1,25 +1,25 @@
 <main class="alerts-container">
-
+  <!-- Header section -->
   <header class="header-section header-row">
     <div>
-      <h1>Alertas</h1>
-      <p class="subtitle">Mantente informado sobre tu consumo y recibe notificaciones en tiempo real</p>
+      <h1>{{ 'ALERTS.TITLE' | translate }}</h1>
+      <p class="subtitle">{{ 'ALERTS.SUBTITLE' | translate }}</p>
     </div>
     <button type="button" class="btn-refresh" (click)="refreshAlerts()" [disabled]="store.loading()">
       <mat-icon>refresh</mat-icon>
-      Actualizar
     </button>
   </header>
 
-  <section class="summary-cards" aria-label="Resumen de alertas">
+  <!-- Top summary metrics cards -->
+  <section class="summary-cards" [attr.aria-label]="'ALERTS.SUMMARY_ARIA' | translate">
     <article class="metric-card">
       <div class="icon-box icon-red">
         <mat-icon>notifications</mat-icon>
       </div>
       <div class="metric-info">
         <span class="metric-number">{{ store.activeCount() }}</span>
-        <span class="metric-label">Alertas activas</span>
-        <span class="metric-sub">Requieren tu atención</span>
+        <span class="metric-label">{{ 'ALERTS.ACTIVE_ALERTS' | translate }}</span>
+        <span class="metric-sub">{{ 'ALERTS.ACTIVE_SUB' | translate }}</span>
       </div>
     </article>
 
@@ -29,8 +29,8 @@
       </div>
       <div class="metric-info">
         <span class="metric-number">{{ store.resolvedCount() }}</span>
-        <span class="metric-label">Alertas resueltas</span>
-        <span class="metric-sub">Últimos 30 días</span>
+        <span class="metric-label">{{ 'ALERTS.READ_ALERTS' | translate }}</span>
+        <span class="metric-sub">{{ 'ALERTS.READ_SUB' | translate }}</span>
       </div>
     </article>
 
@@ -40,51 +40,42 @@
       </div>
       <div class="metric-info">
         <span class="metric-number">{{ store.totalCount() }}</span>
-        <span class="metric-label">Total de alertas</span>
-        <span class="metric-sub">Este mes</span>
-      </div>
-    </article>
-
-    <article class="metric-card">
-      <div class="icon-box icon-arrow">
-        <mat-icon>arrow_downward</mat-icon>
-      </div>
-      <div class="metric-info">
-        <span class="metric-number">↓ {{ store.reductionPercentage() }}%</span>
-        <span class="metric-label">Reducción de alertas</span>
-        <span class="metric-sub">{{ store.reductionLabel() }}</span>
+        <span class="metric-label">{{ 'ALERTS.TOTAL_ALERTS' | translate }}</span>
+        <span class="metric-sub">{{ 'ALERTS.TOTAL_SUB' | translate }}</span>
       </div>
     </article>
   </section>
 
+  <!-- US-26 Monthly consumption threshold -->
+  <app-monthly-consumption-threshold />
+
+  <!-- Main table container -->
   <section class="main-card">
     <div class="table-header">
-      <nav class="tabs-nav" aria-label="Filtro de categorías">
-        @for (category of categories; track category) {
-          <button
-            type="button"
-            class="tab-btn"
-            [class.active]="store.selectedCategory() === category"
-            (click)="selectCategory(category)">
-            {{ category }}
+      <h2>{{ 'ALERTS.TITLE' | translate }}</h2>
+      <div class="actions-wrapper">
+        <div class="filter-dropdown">
+          <select
+            [attr.aria-label]="'ALERTS.COL_STATE' | translate"
+            [ngModel]="store.selectedSort()"
+            (ngModelChange)="onSortChange($event)">
+            <option value="recent">Recent</option>
+            <option value="severity">Severity</option>
+            <option value="status">Active first</option>
+          </select>
+        </div>
+        @if (store.activeCount() > 0) {
+          <button type="button" class="btn-mark-all" (click)="markAllAsRead()">
+            <mat-icon>done_all</mat-icon>
+            <span>{{ 'ALERTS.MARK_ALL_READ' | translate }}</span>
           </button>
         }
-      </nav>
-
-      <div class="filter-dropdown">
-        <select
-          aria-label="Ordenar alertas"
-          [ngModel]="store.selectedSort()"
-          (ngModelChange)="onSortChange($event)">
-          <option value="recent">Más recientes</option>
-          <option value="severity">Mayor severidad</option>
-          <option value="status">Activas primero</option>
-        </select>
       </div>
     </div>
 
+    <!-- Async loading states -->
     @if (store.loading() && store.alerts().length === 0) {
-      <p class="message" role="status">Cargando alertas...</p>
+      <p class="message" role="status">{{ 'COMMON.LOADING' | translate }}</p>
     } @else if (store.error() && store.alerts().length === 0) {
       <p class="message error-message" role="alert">{{ store.error() }}</p>
     } @else {
@@ -92,58 +83,55 @@
         <table class="alerts-table">
           <thead>
             <tr>
-              <th>Tipo</th>
-              <th>Dispositivo</th>
-              <th>Mensaje</th>
-              <th>Fecha y hora</th>
-              <th>Estado</th>
-              <th class="text-right">Acciones</th>
+              <th>{{ 'ALERTS.COL_MESSAGE' | translate }}</th>
+              <th>{{ 'ALERTS.COL_DATE' | translate }}</th>
+              <th>{{ 'ALERTS.COL_STATE' | translate }}</th>
+              <th class="text-right">{{ 'DEVICES.COL_ACTIONS' | translate }}</th>
             </tr>
           </thead>
           <tbody>
             @for (alert of store.filteredAlerts(); track alert.id) {
               <tr>
                 <td>
-                  <span class="type-tag" [ngClass]="getTypeClass(alert.category)">
-                    {{ alert.category }}
-                  </span>
-                  @if (alert.severity === 'critical') {
-                    <span class="severity-critical-tag">CRITICAL</span>
-                  }
-                </td>
-                <td>
-                  <div class="device-cell">
-                    <strong>{{ alert.deviceName }}</strong>
-                    <span>{{ alert.location }}</span>
+                  <div class="alert-cell">
+                    <mat-icon class="alert-severity-icon">{{ getSeverityIcon(alert.severity) }}</mat-icon>
+                    <div>
+                      <strong>{{ alert.title }}</strong>
+                      @if (alert.severity === 'critical') {
+                        <span class="severity-critical-tag">CRITICAL</span>
+                      }
+                      <span class="alert-message-text">{{ alert.description }}</span>
+                    </div>
                   </div>
                 </td>
-                <td>
-                  <span class="alert-message-text">{{ alert.dynamicMessage }}</span>
-                </td>
-                <td class="text-muted"><time>{{ alert.timestamp }}</time></td>
+                <td class="text-muted"><time>{{ alert.timeAgo }}</time></td>
                 <td>
                   <span class="pill" [ngClass]="getPillClass(alert.status)">
-                    {{ alert.status }}
+                    {{ (alert.status === 'Activa' ? 'ALERTS.STATUS_ACTIVE' : 'ALERTS.STATUS_READ') | translate }}
                   </span>
                 </td>
                 <td class="text-right">
-                  @if (alert.status === 'Activa' && !alert.read) {
-                    <button
-                      type="button"
-                      class="btn-mark-read"
-                      [disabled]="store.updatingId() === alert.id"
-                      (click)="markAlertAsRead(alert)">
-                      {{ store.updatingId() === alert.id ? 'Guardando...' : 'Marcar leída' }}
-                    </button>
-                  } @else {
-                    <span class="done-label">Atendida</span>
-                  }
+                  <div class="actions-wrapper">
+                    @if (alert.status === 'Activa') {
+                      <button
+                        type="button"
+                        class="btn-mark-read"
+                        [disabled]="store.updatingId() === alert.id"
+                        (click)="markAsRead(alert.id, $event)"
+                        [attr.title]="'ALERTS.MARK_READ' | translate"
+                      >
+                        <mat-icon>done</mat-icon>
+                        <span>{{ 'ALERTS.MARK_READ_BTN' | translate }}</span>
+                      </button>
+                    }
+                    <a class="alert-action-link" [routerLink]="alert.actionUrl">{{ 'ALERTS.VIEW_DETAIL' | translate }}</a>
+                  </div>
                 </td>
               </tr>
             } @empty {
               <tr>
-                <td colspan="6" class="message">
-                  No hay alertas disponibles en esta categoría.
+                <td colspan="4" class="message">
+                  {{ 'ALERTS.EMPTY' | translate }}
                 </td>
               </tr>
             }
@@ -160,11 +148,11 @@
           <mat-icon>notifications_active</mat-icon>
         </div>
         <div class="banner-text">
-          <h3>Personaliza tus alertas</h3>
-          <p>Elige qué tipos de notificaciones quieres recibir y por qué medios.</p>
+          <h3>{{ 'ALERTS.BANNER1_TITLE' | translate }}</h3>
+          <p>{{ 'ALERTS.BANNER1_DESC' | translate }}</p>
         </div>
       </div>
-      <button type="button" class="btn-action" (click)="goToSettings()">Ir a configuración</button>
+      <button type="button" class="btn-action" (click)="goToSettings()">{{ 'ALERTS.BANNER1_BTN' | translate }}</button>
     </article>
 
     <article class="banner-card">
@@ -173,11 +161,11 @@
           <mat-icon>mail_outline</mat-icon>
         </div>
         <div class="banner-text">
-          <h3>Recibe notificaciones</h3>
-          <p>Activa las notificaciones push, correo electrónico o SMS.</p>
+          <h3>{{ 'ALERTS.BANNER2_TITLE' | translate }}</h3>
+          <p>{{ 'ALERTS.BANNER2_DESC' | translate }}</p>
         </div>
       </div>
-      <button type="button" class="btn-action" (click)="goToSettings()">Configurar notificaciones</button>
+      <button type="button" class="btn-action" (click)="goToSettings()">{{ 'ALERTS.BANNER2_BTN' | translate }}</button>
     </article>
 
     <article class="banner-card">
@@ -186,11 +174,11 @@
           <mat-icon>bar_chart</mat-icon>
         </div>
         <div class="banner-text">
-          <h3>Mantén el control</h3>
-          <p>Las alertas te ayudan a detectar anomalías y ahorrar en tu consumo.</p>
+          <h3>{{ 'ALERTS.BANNER3_TITLE' | translate }}</h3>
+          <p>{{ 'ALERTS.BANNER3_DESC' | translate }}</p>
         </div>
       </div>
-      <button type="button" class="btn-action" (click)="goToRecommendations()">Conoce más</button>
+      <button type="button" class="btn-action" (click)="goToRecommendations()">{{ 'ALERTS.BANNER3_BTN' | translate }}</button>
     </article>
   </section>
 

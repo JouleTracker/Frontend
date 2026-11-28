@@ -1,31 +1,32 @@
-import { BaseEntity } from '../../../shared/domain/model/base-entity';
+export type RecommendationCategory = 'SAVING' | 'EFFICIENCY' | 'MAINTENANCE' | 'GENERAL';
 
-export interface RecommendationProps {
-  id: number;
-  title: string;
-  description: string;
-  icon: string;
-  category: string;
-  potentialSaving: string;
-  actionUrl: string;
+export interface RecommendationMetrics {
+  readonly totalEstimatedSavingKwh: number;
+  readonly totalEstimatedSavingAmount: number;
+  readonly potentialSavings: string;
+  readonly estimatedReduction: string;
+  readonly co2Avoided: string;
+  readonly activeCount: number;
+  readonly completedCount: number;
 }
 
-export class Recommendation implements BaseEntity {
+export interface RecommendationItem {
   readonly id: number;
+  readonly userId: number;
   readonly title: string;
   readonly description: string;
-  readonly icon: string;
-  readonly category: string;
-  readonly potentialSaving: string;
-  readonly actionUrl: string;
+  readonly estimatedSavingKwh: number;
+  readonly estimatedSavingAmount: number;
+  readonly category: RecommendationCategory | string;
+  readonly completed: boolean;
+  readonly createdAt: string;
+}
 
-  constructor(props: RecommendationProps) {
-    this.id = props.id;
-    this.title = props.title;
-    this.description = props.description;
-    this.icon = props.icon;
-    this.category = props.category;
-    this.potentialSaving = props.potentialSaving;
-    this.actionUrl = props.actionUrl;
-  }
+export interface CreateRecommendationPayload {
+  readonly userId: number;
+  readonly title: string;
+  readonly description: string;
+  readonly estimatedSavingKwh: number | null;
+  readonly estimatedSavingAmount: number | null;
+  readonly category: RecommendationCategory;
 }

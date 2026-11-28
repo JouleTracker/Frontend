@@ -1,0 +1,358 @@
+<div class="sensors-container">
+  @if (!canAccessSensors()) {
+    <!-- Plan Starter: módulo de sensores bloqueado -->
+    <app-plan-upgrade-required
+      [featureName]="'PAYWALL.FEATURE_SENSORS' | translate"
+      requiredPlan="Plus">
+    </app-plan-upgrade-required>
+  } @else {
+  <app-overload-alert-banner />
+  <!-- HEADER SECTION WITH TITLE AND MAIN ACTIONS -->
+  <header class="header-section">
+    <div class="title-group">
+      <h1>{{ 'IOT.TITLE' | translate }}</h1>
+      <p class="subtitle">{{ 'IOT.SUBTITLE' | translate }}</p>
+    </div>
+
+    <div class="header-actions">
+      <!-- Search Input -->
+      <div class="search-box">
+        <mat-icon class="search-icon">search</mat-icon>
+        <input
+          type="text"
+          [placeholder]="'IOT.SEARCH_PLACEHOLDER' | translate"
+          [ngModel]="store.searchTerm()"
+          (ngModelChange)="onSearch($event)"
+          [attr.aria-label]="'IOT.SEARCH_ARIA' | translate"
+        />
+      </div>
+
+      <!-- Add Sensor CTA Button -->
+      <button type="button" class="btn-primary" (click)="addSensor()" [disabled]="!canAddSensor()">
+        <mat-icon class="btn-icon">add</mat-icon>
+        <span>{{ 'IOT.ADD_SENSOR' | translate }}</span>
+      </button>
+    </div>
+
+    @if (!canAddSensor()) {
+      <p class="limit-note">
+        {{ 'IOT.LIMIT_REACHED' | translate:{ limit: sensorLimitLabel() } }}
+        <a routerLink="/inicio">{{ 'COMMON.REQUIRED_PLAN' | translate }}</a>.
+      </p>
+    } @else {
+      <p class="limit-note subtle">{{ 'IOT.REGISTERED_COUNT' | translate:{ limit: sensorLimitLabel() } }}</p>
+    }
+  </header>
+
+  <!-- TOP SUMMARY METRIC CARDS -->
+  <section class="summary-cards" [attr.aria-label]="'IOT.SUMMARY_ARIA' | translate">
+
+    <!-- Card 1: Total Sensors -->
+    <article class="metric-card">
+      <div class="card-icon icon-bg-gray">
+        <mat-icon>sensors</mat-icon>
+      </div>
+      <div class="card-content">
+        <span class="card-label">{{ 'IOT.TOTAL_SENSORS' | translate }}</span>
+        <div class="card-value">{{ store.totalSensorsCount() }}</div>
+        <span class="card-subtext">{{ store.activeSensorsCount() }} {{ 'COMMON.ONLINE' | translate }}</span>
+      </div>
+    </article>
+
+    <!-- Card 2: Monitored Devices -->
+    <article class="metric-card">
+      <div class="card-icon icon-bg-green">
+        <mat-icon>power</mat-icon>
+      </div>
+      <div class="card-content">
+        <span class="card-label">{{ 'IOT.COL_DEVICE' | translate }}</span>
+        <div class="card-value">{{ store.monitoredDevicesCount() }}</div>
+        <span class="card-subtext">{{ 'DEVICES.CONNECTED_DEVICES' | translate }}</span>
+      </div>
+    </article>
+
+    <!-- Card 3: Unassigned Sensors -->
+    <article class="metric-card">
+      <div class="card-icon icon-bg-amber">
+        <mat-icon>link_off</mat-icon>
+      </div>
+      <div class="card-content">
+        <span class="card-label">{{ 'IOT.UNASSIGNED' | translate }}</span>
+        <div class="card-value">{{ store.unassignedSensorsCount() }}</div>
+        <span class="card-subtext">{{ 'IOT.UNASSIGNED_SENSORS' | translate }}</span>
+      </div>
+    </article>
+
+    <!-- Card 4: Current Total Power Monitored -->
+    <article class="metric-card">
+      <div class="card-icon icon-bg-green">
+        <mat-icon>bolt</mat-icon>
+      </div>
+      <div class="card-content">
+        <span class="card-label">{{ 'IOT.COL_POWER' | translate }}</span>
+        <div class="card-value">{{ store.totalMonitoredPowerKw() }} kW</div>
+        <span class="card-subtext">{{ 'IOT.COL_TODAY' | translate }}: {{ store.totalEnergyTodayKwh() }} kWh</span>
+      </div>
+    </article>
+
+  </section>
+
+  <!-- MAIN CARD CONTAINING TABLE & FILTERS -->
+  <section class="main-card">
+
+    <!-- Filter tabs and order selector -->
+    <div class="table-toolbar">
+      <nav class="category-tabs" [attr.aria-label]="'IOT.FILTERS_ARIA' | translate">
+        @for (f of filters; track f) {
+          <button
+            type="button"
+            [class.active]="store.selectedFilter() === f"
+            (click)="selectFilter(f)">
+            {{ getFilterKey(f) | translate }}
+          </button>
+        }
+      </nav>
+
+      <div class="sort-selector">
+        <label for="sensorSortSelect">{{ 'RECOMMENDATIONS.SORT_BY' | translate }}</label>
+        <select id="sensorSortSelect" [ngModel]="store.selectedSort()" (ngModelChange)="onSortChange($event)">
+          <option value="potencia-desc">{{ 'IOT.SORT_POWER_DESC' | translate }}</option>
+          <option value="potencia-asc">{{ 'IOT.SORT_POWER_ASC' | translate }}</option>
+          <option value="energia-desc">{{ 'IOT.SORT_ENERGY_DESC' | translate }}</option>
+          <option value="nombre">{{ 'COMMON.SORT_NAME' | translate }}</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Data Table -->
+    <div class="table-responsive">
+      @if (store.loading()) {
+        <p class="state-message">{{ 'IOT.LOADING_SENSORS' | translate }}</p>
+      } @else if (store.error() && store.sensors().length === 0) {
+        <p class="state-message error">{{ store.error() }}</p>
+      } @else {
+        <table class="sensors-table">
+          <thead>
+            <tr>
+              <th>{{ 'IOT.COL_MODEL_HEADER' | translate }}</th>
+              <th>{{ 'IOT.COL_DEVICE' | translate }}</th>
+              <th>{{ 'IOT.COL_IOT_STATUS' | translate }}</th>
+              <th>{{ 'IOT.COL_POWER' | translate }}</th>
+              <th>{{ 'IOT.COL_TODAY' | translate }}</th>
+              <th>{{ 'IOT.COL_LIMIT' | translate }}</th>
+              <th class="text-right">{{ 'IOT.COL_ACTIONS' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (sensor of store.filteredSensors(); track sensor.id) {
+              <tr>
+                <!-- Sensor Name and Specs (Serial number removed from view) -->
+                <td>
+                  <div class="sensor-name-cell">
+                    <strong>{{ sensor.name }}</strong>
+                    <span class="sensor-meta">
+                      {{ sensor.model }}
+                    </span>
+                  </div>
+                </td>
+
+                <!-- Assigned Device -->
+                <td>
+                  @if (sensor.isAssigned) {
+                    <div class="assigned-device-cell">
+                      <mat-icon class="device-icon">{{ getApplianceIcon(sensor.assignedDeviceName) }}</mat-icon>
+                      <div class="device-info">
+                        <strong>{{ sensor.assignedDeviceName }}</strong>
+                        @if (sensor.assignedDeviceCategory) {
+                          <span class="category-pill">{{ getCategoryKey(sensor.assignedDeviceCategory) | translate }}</span>
+                        }
+                      </div>
+                    </div>
+                  } @else {
+                    <span class="badge-unassigned">
+                      <mat-icon>link_off</mat-icon>
+                      {{ 'IOT.UNASSIGNED' | translate }}
+                    </span>
+                  }
+                </td>
+
+                <!-- Network Status -->
+                <td>
+                  <span class="status-badge" [ngClass]="getStatusClass(sensor.status)">
+                    <span class="status-dot"></span>
+                    {{ getStatusKey(sensor.status) | translate }}
+                  </span>
+                </td>
+
+                <!-- Current Power (Non-bold normal font) -->
+                <td class="power-cell">
+                  <span>{{ formatPower(sensor.currentPowerKw) }}</span>
+                </td>
+
+                <!-- Today Energy -->
+                <td>
+                  <div class="today-kwh-cell">
+                    <span>{{ sensor.todayKwh | number:'1.2-2' }} kWh</span>
+                    @if (sensor.isOverRecommendedLimit) {
+                      <span class="alert-exceeded" [attr.title]="'IOT.EXCEEDED_TITLE' | translate">
+                        {{ 'IOT.EXCEEDED' | translate }}
+                      </span>
+                    }
+                  </div>
+                </td>
+
+                <!-- Recommended Limit -->
+                <td>
+                  @if (sensor.recommendedDailyKwh) {
+                    <div class="limit-cell">
+                      <strong>{{ sensor.recommendedDailyKwh | number:'1.2-2' }} {{ 'IOT.KWH_DAY' | translate }}</strong>
+                      <span class="limit-profile">{{ sensor.applianceProfileName }}</span>
+                    </div>
+                  } @else {
+                    <span class="text-muted">--</span>
+                  }
+                </td>
+
+                <!-- Actions: Unlink, Edit, and Delete -->
+                <td class="action-cell text-right">
+                  <div class="actions-group">
+                    @if (sensor.isAssigned) {
+                      <button
+                        type="button"
+                        class="btn-action-icon btn-action-unlink"
+                        [attr.title]="'IOT.UNLINK_TITLE' | translate"
+                        [attr.aria-label]="'IOT.UNLINK_ARIA' | translate"
+                        (click)="openUnlinkModal(sensor)">
+                        <mat-icon>link_off</mat-icon>
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      class="btn-action-icon btn-action-edit"
+                      [attr.title]="'IOT.EDIT_TITLE' | translate"
+                      [attr.aria-label]="'IOT.EDIT_ARIA' | translate"
+                      (click)="editSensor(sensor.id)">
+                      <mat-icon>edit</mat-icon>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-action-icon btn-action-delete"
+                      [attr.title]="'IOT.DELETE_TITLE' | translate"
+                      [attr.aria-label]="'IOT.DELETE_ARIA' | translate"
+                      (click)="openDeleteModal(sensor)">
+                      <mat-icon>delete_outline</mat-icon>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7" class="empty-message">
+                  {{ 'IOT.EMPTY' | translate }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+
+  </section>
+
+  <!-- LOWER INFORMATIVE BANNERS SECTION -->
+  <section class="action-banners">
+
+    <article class="banner-card">
+      <div class="banner-body">
+        <div class="banner-icon-box">
+          <mat-icon>tune</mat-icon>
+        </div>
+        <div class="banner-info">
+          <h3>{{ 'IOT.BANNER1_TITLE' | translate }}</h3>
+          <p>{{ 'IOT.BANNER1_DESC' | translate }}</p>
+        </div>
+      </div>
+      <button type="button" class="btn-banner btn-dark" (click)="addSensor()">{{ 'IOT.BANNER1_BTN' | translate }}</button>
+    </article>
+
+    <article class="banner-card">
+      <div class="banner-body">
+        <div class="banner-icon-box">
+          <mat-icon>sensors</mat-icon>
+        </div>
+        <div class="banner-info">
+          <h3>{{ 'IOT.BANNER2_TITLE' | translate }}</h3>
+          <p>{{ 'IOT.BANNER2_DESC' | translate }}</p>
+        </div>
+      </div>
+    </article>
+
+  </section>
+
+  <!-- MODAL DE CONFIRMACIÓN (DESVINCULAR O DAR DE BAJA SENSOR) -->
+  @if (modalMode(); as mode) {
+    <div class="modal-backdrop" (click)="closeModal()">
+      <div class="modal-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+
+        <div class="modal-header">
+          <div class="modal-icon-box" [class.icon-unlink]="mode === 'unlink'" [class.icon-delete]="mode === 'delete'">
+            <mat-icon>{{ mode === 'unlink' ? 'link_off' : 'delete_outline' }}</mat-icon>
+          </div>
+          <div class="modal-title-group">
+            <h2>{{ (mode === 'unlink' ? 'IOT.MODAL_UNLINK_TITLE' : 'IOT.MODAL_DELETE_TITLE') | translate }}</h2>
+            <p class="modal-subtitle">
+              Sensor: <strong>{{ selectedSensor()?.name }}</strong> ({{ selectedSensor()?.model }})
+            </p>
+          </div>
+        </div>
+
+        <div class="modal-body">
+          @if (mode === 'unlink') {
+            <p class="modal-desc">
+              {{ 'IOT.MODAL_UNLINK_DESC_1' | translate }}
+              <strong>"{{ selectedSensor()?.assignedDeviceName }}"</strong>
+              {{ 'IOT.MODAL_UNLINK_DESC_2' | translate }}
+            </p>
+          } @else {
+            <p class="modal-desc">
+              {{ 'IOT.MODAL_DELETE_DESC' | translate }}
+              @if (selectedSensor()?.isAssigned) {
+                <span> {{ 'IOT.MODAL_DELETE_DEVICE_FREE_1' | translate }} <strong>"{{ selectedSensor()?.assignedDeviceName }}"</strong> {{ 'IOT.MODAL_DELETE_DEVICE_FREE_2' | translate }}</span>
+              }
+            </p>
+          }
+
+          <!-- Nota informativa clave sobre conservación de consumo histórico -->
+          <div class="info-alert-box">
+            <mat-icon class="alert-info-icon">info</mat-icon>
+            <div class="alert-text">
+              <strong>{{ 'IOT.HISTORY_TITLE' | translate }}</strong>
+              <p>{{ 'IOT.HISTORY_DESC' | translate }}</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-modal-cancel" (click)="closeModal()" [disabled]="isProcessing()">
+            {{ 'COMMON.CANCEL' | translate }}
+          </button>
+          @if (mode === 'unlink') {
+            <button type="button" class="btn-modal-warning" (click)="confirmUnlink()" [disabled]="isProcessing()">
+              <mat-icon>link_off</mat-icon>
+              <span>{{ (isProcessing() ? 'IOT.UNLINKING' : 'IOT.UNLINK_BTN') | translate }}</span>
+            </button>
+          } @else {
+            <button type="button" class="btn-modal-danger" (click)="confirmDelete()" [disabled]="isProcessing()">
+              <mat-icon>delete</mat-icon>
+              <span>{{ (isProcessing() ? 'IOT.DELETING' : 'IOT.DELETE_BTN') | translate }}</span>
+            </button>
+          }
+        </div>
+
+      </div>
+    </div>
+  }
+  }
+
+</div>
+

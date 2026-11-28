@@ -1,21 +1,30 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { MonthlyConsumptionThresholdComponent } from '../../../../settings/presentation/components/monthly-consumption-threshold/monthly-consumption-threshold.component';
+import { Router, RouterModule } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
+import { Alert, AlertSeverity, AlertStatus } from '../../../domain/model/alert.entity';
 import { AlertsStore } from '../../../application/alerts.store';
-import { Alert } from '../../../domain/model/alert.entity';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-alerts-view',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule],
+  imports: [
+    CommonModule,
+    FormsModule,
+    RouterModule,
+    MatIconModule,
+    TranslatePipe,
+    MonthlyConsumptionThresholdComponent
+  ],
   templateUrl: './alerts-view.component.html',
-  styleUrl: './alerts-view.component.css',
+  styleUrl: './alerts-view.component.css'
 })
 export class AlertsViewComponent implements OnInit {
-  private readonly router = inject(Router);
   readonly store = inject(AlertsStore);
+  private readonly router = inject(Router);
 
   readonly categories: string[] = [
     'Todos',
@@ -36,6 +45,32 @@ export class AlertsViewComponent implements OnInit {
     this.store.setSort(sort);
   }
 
+  getSeverityIcon(severity: AlertSeverity): string {
+    switch (severity) {
+      case 'critical':
+      case 'error':
+        return 'error_outline';
+      case 'warning':
+        return 'warning_amber';
+      case 'info':
+      default:
+        return 'info_outline';
+    }
+  }
+
+  getPillClass(status: AlertStatus): string {
+    return status === 'Activa' ? 'pill-active' : 'pill-resolved';
+  }
+
+  markAsRead(id: number, event?: Event): void {
+    if (event) event.stopPropagation();
+    this.store.markAsRead(id);
+  }
+
+  markAllAsRead(): void {
+    this.store.markAllAsRead();
+  }
+
   refreshAlerts(): void {
     this.store.loadAll();
   }
@@ -51,31 +86,5 @@ export class AlertsViewComponent implements OnInit {
 
   goToRecommendations(): void {
     this.router.navigate(['/recomendaciones']);
-  }
-
-  getTypeClass(category: string): string {
-    switch (category) {
-      case 'Consumo alto':
-        return 'type-high';
-      case 'Dispositivo desconectado':
-        return 'type-disconnected';
-      case 'Mantenimiento':
-        return 'type-maintenance';
-      default:
-        return 'type-default';
-    }
-  }
-
-  getPillClass(status: string): string {
-    switch (status) {
-      case 'Activa':
-        return 'pill-red';
-      case 'Leída':
-        return 'pill-green';
-      case 'Resuelta':
-        return 'pill-gray';
-      default:
-        return 'pill-gray';
-    }
   }
 }

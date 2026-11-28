@@ -1,0 +1,256 @@
+<div class="edit-page-container">
+  <!-- Breadcrumb / Back button -->
+  <nav class="breadcrumb-nav">
+    <button type="button" class="btn-back" (click)="onCancel()" [attr.aria-label]="'COMMON.BACK' | translate">
+      <mat-icon>arrow_back</mat-icon>
+      <span>{{ 'COMMON.BACK' | translate }}</span>
+    </button>
+  </nav>
+
+  <div class="form-card">
+
+    <header class="form-header">
+      <div class="header-icon-box">
+        <mat-icon>{{ isEditMode ? 'tune' : 'sensors' }}</mat-icon>
+      </div>
+      <div class="header-text">
+        <h1>{{ (isEditMode ? 'IOT.FORM_TITLE_EDIT' : 'IOT.FORM_TITLE_ADD') | translate }}</h1>
+        <p class="subtitle">
+          {{ (isEditMode ? 'IOT.FORM_SUBTITLE_EDIT' : 'IOT.FORM_SUBTITLE_ADD') | translate }}
+        </p>
+      </div>
+    </header>
+
+    @if (loading()) {
+      <div class="loading-state">
+        <mat-icon class="spin-icon">autorenew</mat-icon>
+        <p>{{ 'IOT.LOADING_SENSOR' | translate }}</p>
+      </div>
+    } @else if (errorMessage() && !sensor() && isEditMode) {
+      <div class="error-banner">
+        <mat-icon>error_outline</mat-icon>
+        <p>{{ errorMessage() }}</p>
+        <button type="button" class="btn-secondary" (click)="onCancel()">{{ 'IOT.RETURN' | translate }}</button>
+      </div>
+    } @else {
+
+      <!-- Context Info Banner (Edit mode) -->
+      @if (sensor(); as s) {
+        <div class="device-summary-strip">
+          <div class="strip-item">
+            <span class="strip-label">{{ 'IOT.STRIP_ID' | translate }}</span>
+            <span class="strip-value">#{{ s.id }}</span>
+          </div>
+          <div class="strip-item">
+            <span class="strip-label">{{ 'IOT.COL_POWER' | translate }}</span>
+            <span class="strip-value">{{ s.formattedCurrentPower }}</span>
+          </div>
+          <div class="strip-item">
+            <span class="strip-label">{{ 'IOT.COL_TODAY' | translate }}</span>
+            <span class="strip-value">{{ s.todayKwh | number:'1.2-2' }} kWh</span>
+          </div>
+          <div class="strip-item">
+            <span class="strip-label">{{ 'IOT.LAST_SYNC' | translate }}</span>
+            <span class="strip-value">{{ s.lastSync }}</span>
+          </div>
+        </div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="sensor-edit-form">
+
+        @if (errorMessage()) {
+          <div class="error-banner form-error">
+            <mat-icon>error_outline</mat-icon>
+            <p>{{ errorMessage() }}</p>
+          </div>
+        }
+
+        <!-- Name Field -->
+        <div class="form-group">
+          <label for="sensorName" class="form-label">
+            {{ 'IOT.FIELD_NAME' | translate }} <span class="required">*</span>
+          </label>
+          <input
+            id="sensorName"
+            type="text"
+            formControlName="name"
+            class="form-input"
+            [class.input-error]="form.get('name')?.invalid && form.get('name')?.touched"
+            [placeholder]="'IOT.NAME_PH' | translate"
+          />
+          @if (form.get('name')?.invalid && form.get('name')?.touched) {
+            <span class="field-error">
+              {{ 'IOT.NAME_REQUIRED' | translate }}
+            </span>
+          }
+        </div>
+
+        <!-- Hardware Model Selection (Serial number removed for simplicity) -->
+        <div class="form-group">
+          <label for="sensorModel" class="form-label">
+            {{ 'IOT.MODEL_LABEL' | translate }} <span class="required">*</span>
+          </label>
+          <select id="sensorModel" formControlName="model" class="form-select">
+            @for (m of availableModels; track m) {
+              <option [value]="m">{{ m }}</option>
+            }
+          </select>
+          <span class="field-hint">
+            {{ 'IOT.MODEL_HINT' | translate }}
+          </span>
+        </div>
+
+
+        <!-- Network Status -->
+        <div class="form-group">
+          <label for="sensorStatus" class="form-label">
+            {{ 'IOT.STATUS_LABEL' | translate }} <span class="required">*</span>
+          </label>
+          <select id="sensorStatus" formControlName="status" class="form-select">
+            <option value="En línea">{{ 'IOT.STATUS_ONLINE_OPT' | translate }}</option>
+            <option value="Desconectado">{{ 'IOT.STATUS_OFFLINE_OPT' | translate }}</option>
+          </select>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <!-- Device Assignment Section -->
+        <div class="assignment-header">
+          <h3>{{ 'IOT.LINK_SECTION_TITLE' | translate }}</h3>
+          <p>{{ 'IOT.LINK_SECTION_DESC' | translate }}</p>
+        </div>
+
+        <!-- Assigned Device Select -->
+        <div class="form-group">
+          <label for="assignedDevice" class="form-label">
+            {{ 'IOT.COL_DEVICE' | translate }}
+          </label>
+          <select
+            id="assignedDevice"
+            formControlName="assignedDeviceId"
+            (change)="onDeviceChange()"
+            class="form-select"
+          >
+            <option [ngValue]="null">{{ 'IOT.DEVICE_NONE_OPT' | translate }}</option>
+            @for (dev of availableDevices(); track dev.id) {
+              <option [ngValue]="dev.id">
+                {{ dev.name }} ({{ dev.location }} • {{ dev.category }})
+              </option>
+            }
+          </select>
+          <span class="field-hint">
+            {{ 'IOT.DEVICE_HINT' | translate }}
+          </span>
+        </div>
+
+        <!-- US-32: Business area assignment -->
+        @if (isBusiness()) {
+          <div class="form-group">
+            <label for="businessArea" class="form-label">
+              {{ 'IOT.BUSINESS_AREA_LABEL' | translate }}
+            </label>
+
+            @if (areasLoaded()) {
+              <select
+                id="businessArea"
+                formControlName="businessAreaId"
+                class="form-select">
+                <option [ngValue]="null">
+                  {{ 'IOT.BUSINESS_AREA_NONE' | translate }}
+                </option>
+
+                @for (area of areas(); track area.id) {
+                  <option [ngValue]="area.id">
+                    {{ area.name }} ({{ area.floor }})
+                  </option>
+                }
+              </select>
+            }
+
+            <span class="field-hint">
+              {{ 'IOT.BUSINESS_AREA_HINT' | translate }}
+            </span>
+
+            @if (loadingAreas()) {
+              <p role="status">{{ 'COMMON.LOADING' | translate }}</p>
+            }
+
+            @if (areasError()) {
+              <p class="field-error" role="alert">
+                {{ 'IOT.BUSINESS_AREA_LOAD_ERROR' | translate }}
+              </p>
+              <button
+                type="button"
+                class="btn-secondary"
+                (click)="loadBusinessAreas()">
+                {{ 'SETTINGS.HOME_RETRY' | translate }}
+              </button>
+            }
+          </div>
+        }
+
+        <!-- Appliance Recurring Profile -->
+        <div class="form-group">
+          <label for="applianceProfile" class="form-label">
+            {{ 'IOT.PROFILE_LABEL' | translate }}
+          </label>
+          <select
+            id="applianceProfile"
+            formControlName="applianceProfileId"
+            class="form-select"
+          >
+            <option [ngValue]="null">{{ 'IOT.PROFILE_NONE_OPT' | translate }}</option>
+            @for (prof of store.profiles(); track prof.id) {
+              <option [ngValue]="prof.id">
+                {{ prof.name }} — {{ 'IOT.PROFILE_REC_PREFIX' | translate }} {{ prof.recommendedDailyKwh | number:'1.2-2' }} {{ 'IOT.KWH_DAY' | translate }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <!-- Realistic Benchmark Recommendation Box -->
+        @if (selectedProfile(); as prof) {
+          <div class="profile-recommendation-box">
+            <div class="rec-icon-wrapper">
+              <mat-icon>{{ prof.icon }}</mat-icon>
+            </div>
+            <div class="rec-details">
+              <strong>{{ 'IOT.PROFILE_BOX_TITLE' | translate:{ kwh: (prof.recommendedDailyKwh | number:'1.2-2') } }}</strong>
+              <p>
+                {{ 'IOT.PROFILE_BOX_DESC' | translate:{ range: prof.typicalPowerWatts } }}
+              </p>
+            </div>
+          </div>
+        }
+
+        <!-- Action Buttons -->
+        <div class="form-actions">
+          <button
+            type="button"
+            class="btn-secondary"
+            (click)="onCancel()"
+            [disabled]="submitting()"
+          >
+            {{ 'COMMON.CANCEL' | translate }}
+          </button>
+          <button
+            type="submit"
+            class="btn-primary"
+            [disabled]="form.invalid || submitting() || (isBusiness() && !areasLoaded())"
+          >
+            @if (submitting()) {
+              <mat-icon class="spin-icon">autorenew</mat-icon>
+              <span>{{ 'COMMON.LOADING' | translate }}</span>
+            } @else {
+              <mat-icon>check</mat-icon>
+              <span>{{ isEditMode ? ('COMMON.SAVE' | translate) : ('IOT.ADD_SENSOR' | translate) }}</span>
+            }
+          </button>
+        </div>
+
+      </form>
+    }
+
+  </div>
+
+</div>

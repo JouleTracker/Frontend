@@ -1,0 +1,68 @@
+import { Routes } from '@angular/router';
+import { guestGuard } from '../infrastructure/iam.guard';
+
+export const iamRoutes: Routes = [
+  {
+    path: '',
+    loadComponent: () =>
+      import('./components/authentication-section/authentication-section').then(
+        (m) => m.AuthenticationSectionComponent
+      ),
+    children: [
+      {
+        path: 'login',
+        canActivate: [guestGuard],
+        loadComponent: () =>
+          import('./views/sign-in-form/sign-in-form').then((m) => m.SignInFormComponent),
+        title: 'ROUTES.SIGN_IN'
+      },
+      {
+        path: 'registro',
+        canActivate: [guestGuard],
+        loadComponent: () =>
+          import('./views/sign-up-form/sign-up-form').then((m) => m.SignUpFormComponent),
+        title: 'ROUTES.SIGN_UP'
+      },
+      {
+        path: 'register',
+        redirectTo: 'registro',
+        pathMatch: 'full'
+      },
+      {
+        path: 'recuperar-contrasena',
+        canActivate: [guestGuard],
+        loadComponent: () =>
+          import('./views/forgot-password-view/forgot-password-view.component').then(
+            (m) => m.ForgotPasswordViewComponent
+          ),
+        title: 'ROUTES.FORGOT_PASSWORD'
+      },
+      {
+        path: 'forgot-password',
+        redirectTo: 'recuperar-contrasena',
+        pathMatch: 'full'
+      },
+      {
+        path: 'reset-password',
+        loadComponent: () =>
+          import('./views/reset-password-view/reset-password-view.component').then(
+            (m) => m.ResetPasswordViewComponent
+          ),
+        title: 'ROUTES.RESET_PASSWORD'
+      },
+      {
+        path: 'restablecer-contrasena',
+        redirectTo: 'reset-password',
+        pathMatch: 'full'
+      },
+      {
+        path: 'verify-email',
+        loadComponent: () =>
+          import('./views/verify-email-view/verify-email-view.component').then(
+            (m) => m.VerifyEmailViewComponent
+          ),
+        title: 'ROUTES.VERIFY_EMAIL'
+      }
+    ]
+  }
+];

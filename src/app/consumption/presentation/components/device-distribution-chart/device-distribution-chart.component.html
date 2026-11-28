@@ -1,5 +1,5 @@
 <div class="chart-card">
-  <h3 class="chart-title">Distribución por dispositivos</h3>
+  <h3 class="chart-title">{{ 'CONSUMPTION.DEVICE_DISTRIBUTION' | translate }}</h3>
 
   <div class="chart-body">
     <div class="donut-wrapper">
@@ -10,8 +10,8 @@
         [type]="doughnutChartType">
       </canvas>
       <div class="center-label">
-        <span class="center-value">{{ totalKwh || '82.4' }} kwh</span>
-        <span class="center-sub">Total</span>
+        <span class="center-value">{{ totalKwh | number:'1.1-1' }} kWh</span>
+        <span class="center-sub">{{ 'CONSUMPTION.TOTAL_LABEL' | translate }}</span>
       </div>
     </div>
 

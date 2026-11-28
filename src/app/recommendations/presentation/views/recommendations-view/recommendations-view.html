@@ -1,0 +1,127 @@
+<div class="recommendations-page">
+  <div class="recommendations-container">
+
+    @if (!iamStore.hasPlusAccess()) {
+      <!-- Paywall cuando no tiene Plan Plus o Pro -->
+      <app-plan-upgrade-required
+        [featureName]="'PAYWALL.FEATURE_RECOMMENDATIONS' | translate"
+        requiredPlan="Plus">
+      </app-plan-upgrade-required>
+    } @else {
+      <!-- Header Title -->
+      <header class="page-header">
+        <h1 class="page-title">{{ 'RECOMMENDATIONS.TITLE' | translate }}</h1>
+        <p class="page-subtitle">{{ 'RECOMMENDATIONS.SUBTITLE' | translate }}</p>
+      </header>
+
+      @if (store.errorMessage()) {
+        <div class="error-banner" role="alert">
+          {{ store.errorMessage() }}
+        </div>
+      }
+
+      <!-- Metric / KPI Cards -->
+      <section class="kpi-grid">
+        <!-- 1. Ahorro potencial -->
+        <div class="kpi-card">
+          <div class="kpi-icon-circle icon-leaf">
+            <mat-icon class="kpi-icon">eco</mat-icon>
+          </div>
+          <div class="kpi-data">
+            <span class="kpi-title">{{ 'RECOMMENDATIONS.POTENTIAL_SAVINGS' | translate }}</span>
+            <strong class="kpi-main-stat">{{ store.metrics().potentialSavings }}</strong>
+            <span class="kpi-foot">{{ 'RECOMMENDATIONS.PER_MONTH' | translate }}</span>
+          </div>
+        </div>
+
+        <!-- 2. Reducción estimada -->
+        <div class="kpi-card">
+          <div class="kpi-icon-circle icon-arrow">
+            <mat-icon class="kpi-icon">arrow_downward</mat-icon>
+          </div>
+          <div class="kpi-data">
+            <span class="kpi-title">{{ 'RECOMMENDATIONS.ESTIMATED_REDUCTION' | translate }}</span>
+            <strong class="kpi-main-stat">{{ store.metrics().estimatedReduction }}</strong>
+            <span class="kpi-foot">{{ 'RECOMMENDATIONS.IN_CONSUMPTION' | translate }}</span>
+          </div>
+        </div>
+
+        <!-- 3. CO2 evitado -->
+        <div class="kpi-card">
+          <div class="kpi-icon-circle icon-cloud">
+            <mat-icon class="kpi-icon">cloud</mat-icon>
+          </div>
+          <div class="kpi-data">
+            <div class="kpi-combined">
+              <strong class="kpi-main-stat">{{ store.metrics().co2Avoided }}</strong>
+            </div>
+            <span class="kpi-foot">{{ 'RECOMMENDATIONS.CO2_AVOIDED_MONTH' | translate }}</span>
+          </div>
+        </div>
+
+        <!-- 4. Recomendaciones activas -->
+        <div class="kpi-card">
+          <div class="kpi-icon-circle icon-bell">
+            <mat-icon class="kpi-icon">notifications_none</mat-icon>
+          </div>
+          <div class="kpi-data">
+            <strong class="kpi-main-stat">{{ store.metrics().activeCount }}</strong>
+            <span class="kpi-foot">{{ 'RECOMMENDATIONS.ACTIVE_COUNT_SUB' | translate }}</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Filter & Sort Bar -->
+      <div class="filter-row">
+        <nav class="filter-tabs" [attr.aria-label]="'RECOMMENDATIONS.TABS_ARIA' | translate">
+          @for (cat of categories(); track cat.value) {
+            <button
+              type="button"
+              class="tab-btn"
+              [class.active]="store.selectedCategory() === cat.value"
+              (click)="onSelectCategory(cat.value)"
+            >
+              {{ cat.label | translate }}
+            </button>
+          }
+        </nav>
+
+        <div class="sort-box">
+          <span class="sort-caption">{{ 'RECOMMENDATIONS.SORT_BY' | translate }}</span>
+          <div class="select-container">
+            <select class="sort-dropdown" [(ngModel)]="selectedSort" (change)="onSortChange($event)">
+              <option value="impact">{{ 'RECOMMENDATIONS.SORT_IMPACT' | translate }}</option>
+              <option value="name">{{ 'RECOMMENDATIONS.SORT_NAME' | translate }}</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recommendations Cards Grid -->
+      <section class="recommendations-grid">
+        @for (rec of store.filteredRecommendations(); track rec.id) {
+          <article class="rec-card">
+            <div class="rec-image-box">
+              <mat-icon class="rec-icon">bolt</mat-icon>
+            </div>
+
+            <div class="rec-body">
+              <h2 class="rec-card-title">{{ rec.title }}</h2>
+              <p class="rec-card-desc">{{ rec.description }}</p>
+
+              <div class="rec-pill">
+                <span class="pill-label">{{ getCategoryKey(rec.category) | translate }}</span>
+                <span class="pill-amount">
+                  {{ rec.estimatedSavingKwh }} kWh · S/ {{ rec.estimatedSavingAmount.toFixed(2) }}
+                </span>
+              </div>
+            </div>
+          </article>
+        } @empty {
+          <p class="empty-message">{{ 'RECOMMENDATIONS.EMPTY' | translate }}</p>
+        }
+      </section>
+    }
+
+  </div>
+</div>

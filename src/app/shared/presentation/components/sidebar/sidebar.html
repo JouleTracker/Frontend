@@ -1,53 +1,214 @@
-<aside class="sidebar" aria-label="Navegación principal">
+<header class="mobile-top-bar" [attr.aria-label]="'SIDEBAR.MOBILE_HEADER' | translate">
+  <button
+    type="button"
+    class="mobile-menu-btn"
+    (click)="toggleMobileDrawer()"
+    [attr.aria-label]="'SIDEBAR.OPEN_MENU' | translate">
+    <mat-icon>menu</mat-icon>
+  </button>
+
+  <a routerLink="/inicio" class="mobile-logo-link" (click)="closeMobileDrawer()">
+    <img
+      src="/logoJouletracker.png"
+      alt="JouleTracker Logo"
+      class="mobile-logo-image"
+    />
+  </a>
+
+  <!-- Selector de Idioma Minimalista -->
+  <div class="lang-switch-pill" role="group" [attr.aria-label]="'SIDEBAR.LANG_SWITCHER' | translate">
+    <button
+      type="button"
+      class="lang-btn"
+      [class.active]="currentLang() === 'en'"
+      (click)="switchLang('en')">
+      EN
+    </button>
+    <span class="lang-divider">/</span>
+    <button
+      type="button"
+      class="lang-btn"
+      [class.active]="currentLang() === 'es'"
+      (click)="switchLang('es')">
+      ES
+    </button>
+  </div>
+</header>
+
+<!-- Backdrop para cerrar al hacer clic afuera en móvil -->
+@if (isMobileDrawerOpen()) {
+  <div
+    class="drawer-backdrop"
+    (click)="closeMobileDrawer()"
+    aria-hidden="true">
+  </div>
+}
+
+<aside
+  #sidebarAside
+  class="sidebar"
+  [class.drawer-open]="isMobileDrawerOpen()"
+  (keydown.escape)="closeMobileDrawer()"
+  [attr.aria-label]="'SIDEBAR.MAIN_NAV' | translate">
+
+  <!-- Cabecera del Drawer en Mobile (Logo + Botón de cerrar) -->
+  <div class="drawer-header-mobile">
+    <div class="drawer-brand">
+      <img
+        src="/logoJouletracker.png"
+        alt="JouleTracker Logo"
+        class="drawer-logo-image"
+      />
+    </div>
+    <button
+      type="button"
+      class="drawer-close-btn"
+      (click)="closeMobileDrawer()"
+      [attr.aria-label]="'SIDEBAR.CLOSE_MENU' | translate">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
   <div class="sidebar-top">
-    <!-- JouleTracker Brand Logo -->
-    <div class="sidebar-header">
+    <!-- JouleTracker Brand Logo & Language Switcher (Desktop) -->
+    <div class="sidebar-header desktop-only">
       <a routerLink="/inicio" class="logo-link" aria-label="JouleTracker Home">
-        <img src="logoJouletracker.png" alt="JouleTracker Logo" class="logo-image" />
+        <img
+          src="/logoJouletracker.png"
+          alt="JouleTracker Logo"
+          class="logo-image"
+        />
       </a>
+
+      <!-- Selector de Idioma Minimalista -->
+      <div class="lang-switch-pill" role="group" [attr.aria-label]="'SIDEBAR.LANG_SWITCHER' | translate">
+        <button
+          type="button"
+          class="lang-btn"
+          [class.active]="currentLang() === 'en'"
+          (click)="switchLang('en')">
+          EN
+        </button>
+        <span class="lang-divider">/</span>
+        <button
+          type="button"
+          class="lang-btn"
+          [class.active]="currentLang() === 'es'"
+          (click)="switchLang('es')">
+          ES
+        </button>
+      </div>
     </div>
 
-    <!-- Navigation List with Angular Material -->
+    <!-- Navegación con Angular Material -->
     <nav class="sidebar-nav">
       <mat-nav-list class="nav-list">
-        @for (item of navItems(); track item.link) {
+        @for (item of navItems(); track item.translationKey) {
           <a mat-list-item
              [routerLink]="item.link"
              routerLinkActive="active"
-             [routerLinkActiveOptions]="{ exact: item.link === '/inicio' }"
-             class="nav-item">
+             [routerLinkActiveOptions]="{ exact: item.link === '/inicio' || item.link === '/admin' }"
+             class="nav-item"
+             [class.locked-item]="isLocked(item.minPlan)"
+             (click)="closeMobileDrawer()">
             <mat-icon matListItemIcon class="nav-icon">{{ item.icon }}</mat-icon>
-            <span matListItemTitle class="nav-label">{{ item.label }}</span>
+            <span matListItemTitle class="nav-label">{{ item.translationKey | translate }}</span>
+
+            @if (isLocked(item.minPlan)) {
+              <div class="lock-indicator">
+                <span class="plan-badge">{{ item.minPlan | uppercase }}</span>
+                <mat-icon class="lock-icon">lock</mat-icon>
+              </div>
+            }
           </a>
         }
       </mat-nav-list>
     </nav>
   </div>
 
-  <!-- Eco banner card -->
-  <div class="sidebar-eco-card">
-    <div class="eco-icon-wrapper">
-      <mat-icon class="eco-icon">eco</mat-icon>
+  <!-- Eco banner card (oculto para administradores) -->
+  @if (!iamStore.isAdmin()) {
+    <div class="sidebar-eco-card">
+      <div class="eco-icon-wrapper">
+        <mat-icon class="eco-icon">eco</mat-icon>
+      </div>
+      <strong class="eco-title">{{ 'SIDEBAR.ECO_TITLE' | translate }}</strong>
+      <p class="eco-desc">{{ 'SIDEBAR.ECO_DESC' | translate }}</p>
     </div>
-    <strong class="eco-title">Pequeñas acciones, grandes cambios</strong>
-    <p class="eco-desc">Un hogar más eficiente también cuida el planeta</p>
-  </div>
+  }
 
-  <!-- User Profile Section at Bottom -->
+  <!-- Perfil de usuario en el pie -->
   <div class="sidebar-footer">
+    <!-- Barra compacta de accesibilidad (A- / A+ y Alto Contraste) -->
+    <div class="sidebar-a11y-bar" role="group" aria-label="Accessibility controls">
+      <div class="a11y-font-group">
+        <button
+          type="button"
+          class="a11y-pill-btn"
+          (click)="decreaseFontSize()"
+          [disabled]="fontScalePercent() <= 85"
+          aria-label="Decrease font size">
+          A-
+        </button>
+        <span class="a11y-scale-label">{{ fontScalePercent() }}%</span>
+        <button
+          type="button"
+          class="a11y-pill-btn"
+          (click)="increaseFontSize()"
+          [disabled]="fontScalePercent() >= 130"
+          aria-label="Increase font size">
+          A+
+        </button>
+      </div>
+
+      <button
+        type="button"
+        class="a11y-contrast-btn"
+        [class.active]="highContrast()"
+        [attr.aria-pressed]="highContrast()"
+        (click)="toggleHighContrast()">
+        <mat-icon class="a11y-contrast-icon">contrast</mat-icon>
+        <span>Contraste</span>
+      </button>
+    </div>
+
     <div class="user-card">
       <div class="user-info-wrapper">
         <div class="user-avatar">
           <mat-icon class="avatar-icon">person_outline</mat-icon>
         </div>
         <div class="user-details">
-          <span class="user-name">{{ user().name }}</span>
+          <div class="name-plan-row">
+            <span class="user-name">{{ user().name }}</span>
+            <span class="user-plan-pill">{{ user().badge }}</span>
+          </div>
           <span class="user-email">{{ user().email }}</span>
         </div>
       </div>
-      <button mat-icon-button class="action-btn" aria-label="Perfil de usuario">
-        <mat-icon>arrow_forward</mat-icon>
+      <button
+        mat-icon-button
+        class="logout-btn"
+        (click)="onLogout()"
+        [attr.aria-label]="'SIDEBAR.LOGOUT' | translate"
+        [attr.title]="'SIDEBAR.LOGOUT' | translate">
+        <mat-icon class="logout-icon">logout</mat-icon>
       </button>
+    </div>
+
+    <div class="sidebar-legal">
+      <a
+        href="https://jouletracker.github.io/JouleTracker-LandingPage/terms.html"
+        target="_blank"
+        rel="noopener noreferrer">
+        {{ 'LEGAL.TERMS' | translate }}
+      </a>
+      <span aria-hidden="true">·</span>
+      <a
+        href="https://jouletracker.github.io/JouleTracker-LandingPage/privacy.html"
+        target="_blank"
+        rel="noopener noreferrer">
+        {{ 'LEGAL.PRIVACY' | translate }}
+      </a>
     </div>
   </div>
 </aside>

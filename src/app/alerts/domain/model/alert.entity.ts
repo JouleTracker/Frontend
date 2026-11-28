@@ -60,6 +60,9 @@ function normalizeSeverity(rawSeverity?: string, status?: AlertStatus): AlertSev
   return 'info';
 }
 
+/**
+ * Domain entity representing an alert notification in JouleTracker.
+ */
 export class Alert implements BaseEntity {
   readonly id: number;
   readonly userId?: number;

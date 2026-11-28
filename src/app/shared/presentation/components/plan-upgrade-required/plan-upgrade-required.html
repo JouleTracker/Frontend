@@ -1,0 +1,19 @@
+<div class="upgrade-container">
+  <div class="upgrade-card">
+    <div class="lock-circle">
+      <mat-icon>lock</mat-icon>
+    </div>
+
+    <span class="plan-pill">{{ 'PAYWALL.PLAN_REQUIRED' | translate:{ plan: requiredPlan() } }}</span>
+
+    <h2 class="upgrade-title">{{ 'PAYWALL.UPGRADE_REQUIRED' | translate }}</h2>
+    <p class="upgrade-description">
+      {{ 'PAYWALL.ACCESS_DENIED_PREFIX' | translate }} {{ featureName() }}, {{ 'PAYWALL.ACCESS_DENIED_SUFFIX' | translate }}
+      <strong>{{ requiredPlan() }}</strong>.
+    </p>
+
+    <div class="actions">
+      <a routerLink="/inicio" class="btn-upgrade">{{ 'PAYWALL.UPGRADE_BTN' | translate:{ plan: requiredPlan() } }}</a>
+    </div>
+  </div>
+</div>
