@@ -39,18 +39,68 @@ export class ReportsStore {
     return list.filter((r) => r.date >= start && r.date <= end);
   });
 
-  // Métricas calculadas
+  // Agrupación diaria: suma todas las mediciones de un mismo día en una sola fila/barra
+  readonly dailyAggregated = computed<ConsumptionRecord[]>(() => {
+    const grouped = new Map<string, number>();
+    for (const record of this.filtered()) {
+      const prev = grouped.get(record.date) ?? 0;
+      grouped.set(record.date, prev + (Number(record.consumptionKwh) || 0));
+    }
+    return Array.from(grouped.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([date, sum]) => ({
+        date,
+        consumptionKwh: Number(sum.toFixed(2))
+      }));
+  });
+
+  readonly isSingleDayRange = computed<boolean>(() => {
+    const { start, end } = this.applied();
+    return Boolean(start && end && start === end);
+  });
+
+  readonly chartSeries = computed<{ labels: string[]; values: number[]; isHourly: boolean }>(() => {
+    const raw = this.filtered();
+    const hasHours = raw.some((r) => Boolean(r.recordedAt && /T\d{2}:/.test(r.recordedAt)));
+
+    if (this.isSingleDayRange() && hasHours) {
+      const byHour = new Map<string, number>();
+      for (const record of raw) {
+        const match = record.recordedAt?.match(/T(\d{2}):/);
+        const hourKey = match ? `${match[1]}:00` : '00:00';
+        byHour.set(hourKey, (byHour.get(hourKey) ?? 0) + (Number(record.consumptionKwh) || 0));
+      }
+      const entries = Array.from(byHour.entries()).sort(([a], [b]) => a.localeCompare(b));
+      return {
+        labels: entries.map(([hour]) => hour),
+        values: entries.map(([, val]) => Number(val.toFixed(2))),
+        isHourly: true
+      };
+    }
+
+    const daily = this.dailyAggregated();
+    return {
+      labels: daily.map((r) => {
+        const parts = r.date.split('-');
+        return parts.length === 3 ? `${parts[2]}/${parts[1]}` : r.date;
+      }),
+      values: daily.map((r) => r.consumptionKwh),
+      isHourly: false
+    };
+  });
+
+  // Métricas calculadas sobre totales diarios agrupados
   readonly total = computed(() =>
-    this.filtered().reduce((sum, r) => sum + r.consumptionKwh, 0)
+    Number(this.dailyAggregated().reduce((sum, r) => sum + r.consumptionKwh, 0).toFixed(2))
   );
 
   readonly average = computed(() => {
-    const count = this.filtered().length;
-    return count > 0 ? this.total() / count : 0;
+    const list = this.dailyAggregated();
+    return list.length > 0 ? this.total() / list.length : 0;
   });
 
   readonly peak = computed(() => {
-    const list = this.filtered();
+    const list = this.dailyAggregated();
     if (!list.length) return 0;
     return Math.max(...list.map((r) => r.consumptionKwh));
   });
@@ -147,7 +197,7 @@ export class ReportsStore {
   buildCsvFromFiltered(): string {
     const rate = this.rate();
     const lines = ['date,consumptionKwh,estimatedCostPen'];
-    for (const record of this.filtered()) {
+    for (const record of this.dailyAggregated()) {
       const kwh = Number(record.consumptionKwh ?? 0);
       const cost = (kwh * rate).toFixed(2);
       lines.push(`${this.escapeCsv(record.date)},${kwh.toFixed(2)},${cost}`);
@@ -192,7 +242,7 @@ export class ReportsStore {
   buildPrintableReportHtml(): string {
     const { start, end } = this.applied();
     const rate = this.rate();
-    const rows = this.filtered()
+    const rows = this.dailyAggregated()
       .map((record) => {
         const kwh = Number(record.consumptionKwh ?? 0);
         const cost = (kwh * rate).toFixed(2);

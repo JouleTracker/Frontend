@@ -10,6 +10,7 @@ import { extractHttpErrorMessage } from '../../shared/infrastructure/http-error.
 interface ConsumptionHistoryResource {
   id: number;
   userId?: number;
+  deviceName?: string;
   recordedAt?: string;
   energyKwh?: number;
   date?: string;
@@ -88,7 +89,9 @@ export class ReportsApi {
     return {
       id: resource.id,
       date: isoDate,
-      consumptionKwh: Number(kwh.toFixed(2))
+      consumptionKwh: Number(kwh.toFixed(2)),
+      recordedAt: resource.recordedAt,
+      deviceName: resource.deviceName
     };
   }
 }

@@ -201,6 +201,12 @@
   white-space: nowrap;
 }
 
+.chart-canvas-wrap {
+  position: relative;
+  height: 280px;
+  width: 100%;
+}
+
 /* ── Table ──────────────────────────────────── */
 .table-scroll {
   overflow-x: auto;

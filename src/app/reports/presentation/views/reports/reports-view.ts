@@ -2,6 +2,8 @@ import { Component, computed, effect, inject, OnInit, signal } from '@angular/co
 import { CommonModule, DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
+import { BaseChartDirective } from 'ng2-charts';
+import { ChartConfiguration, ChartData, ChartType } from 'chart.js';
 import { ReportsStore } from '../../../application/reports.store';
 
 import { TranslatePipe } from '@ngx-translate/core';
@@ -9,7 +11,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 @Component({
   selector: 'app-reports-view',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, DatePipe, DecimalPipe, TranslatePipe],
+  imports: [CommonModule, FormsModule, RouterModule, DatePipe, DecimalPipe, TranslatePipe, BaseChartDirective],
   templateUrl: './reports-view.html',
   styleUrl: './reports-view.css',
 })
@@ -25,11 +27,71 @@ export class ReportsViewComponent implements OnInit {
 
   readonly applied = this.store.applied;
   readonly filtered = this.store.filtered;
+  readonly dailyAggregated = this.store.dailyAggregated;
+  readonly chartSeries = this.store.chartSeries;
   readonly total = this.store.total;
   readonly average = this.store.average;
   readonly peak = this.store.peak;
   readonly error = this.store.error;
   readonly isExporting = this.store.isExporting;
+
+  readonly barChartType: ChartType = 'bar';
+  readonly barChartOptions: ChartConfiguration['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#1e293b',
+        padding: 10,
+        cornerRadius: 8,
+        callbacks: {
+          label: (ctx) => {
+            const kwh = Number(ctx.parsed.y ?? 0);
+            const cost = (kwh * this.rate).toFixed(2);
+            return ` ${kwh.toFixed(2)} kWh (S/ ${cost})`;
+          }
+        }
+      }
+    },
+    scales: {
+      x: {
+        grid: { display: false },
+        ticks: { color: '#64748b', font: { size: 11 } }
+      },
+      y: {
+        beginAtZero: true,
+        grid: { color: '#f1f5f9' },
+        ticks: {
+          color: '#64748b',
+          font: { size: 11 },
+          callback: (val) => `${val} kWh`
+        }
+      }
+    }
+  };
+
+  readonly barChartData = computed<ChartData<'bar'>>(() => {
+    const series = this.chartSeries();
+    const maxVal = series.values.length ? Math.max(...series.values) : 0;
+    const colors = series.values.map((v) =>
+      maxVal > 0 && v === maxVal ? '#15803d' : '#22c55e'
+    );
+
+    return {
+      labels: series.labels,
+      datasets: [
+        {
+          label: 'kWh',
+          data: series.values,
+          backgroundColor: colors,
+          hoverBackgroundColor: '#166534',
+          borderRadius: 8,
+          maxBarThickness: 48
+        }
+      ]
+    };
+  });
 
   /** Límite de días de historial según el plan (Starter 7, Plus 30, Pro ilimitado) */
   readonly historyLimitDays = this.store.historyLimitDays;
