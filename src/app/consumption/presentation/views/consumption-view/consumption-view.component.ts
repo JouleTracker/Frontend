@@ -10,6 +10,7 @@ import { ConsumptionHistoryTableComponent } from '../../components/consumption-h
 import { RecentAlertsWidgetComponent } from '../../../../alerts/presentation/components/recent-alerts-widget/recent-alerts-widget.component';
 import { RecommendationsWidgetComponent } from '../../../../recommendations/presentation/components/recommendations-widget/recommendations-widget.component';
 import { OverloadAlertBannerComponent } from '../../../../alerts/presentation/components/overload-alert-banner/overload-alert-banner.component';
+import { MonthlyGoalWidgetComponent } from '../../components/monthly-goal-widget/monthly-goal-widget.component';
 
 @Component({
   selector: 'app-consumption-view',
@@ -24,7 +25,8 @@ import { OverloadAlertBannerComponent } from '../../../../alerts/presentation/co
     ConsumptionHistoryTableComponent,
     RecentAlertsWidgetComponent,
     RecommendationsWidgetComponent,
-    OverloadAlertBannerComponent
+    OverloadAlertBannerComponent,
+    MonthlyGoalWidgetComponent
   ],
   templateUrl: './consumption-view.component.html',
   styleUrl: './consumption-view.component.css'
