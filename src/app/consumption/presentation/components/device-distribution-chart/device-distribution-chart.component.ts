@@ -49,19 +49,24 @@ export class DeviceDistributionChartComponent implements OnChanges {
     ]
   };
 
+  get visibleItems(): DeviceDistribution[] {
+    return (this.items ?? []).filter(i => i.kwh > 0 || i.percentage > 0);
+  }
+
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['items'] && this.items && this.items.length > 0) {
+    if (changes['items']) {
       this.updateChart();
     }
   }
 
   private updateChart(): void {
+    const activeItems = this.visibleItems;
     this.doughnutChartData = {
-      labels: this.items.map(i => i.name),
+      labels: activeItems.map(i => i.name),
       datasets: [
         {
-          data: this.items.map(i => i.percentage),
-          backgroundColor: this.items.map(i => i.color),
+          data: activeItems.map(i => i.percentage),
+          backgroundColor: activeItems.map(i => i.color),
           borderWidth: 0,
           hoverOffset: 4
         }
