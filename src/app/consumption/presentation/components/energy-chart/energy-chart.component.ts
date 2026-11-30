@@ -4,6 +4,7 @@ import { BaseChartDirective } from 'ng2-charts';
 import { ChartConfiguration, ChartData, ChartType } from 'chart.js';
 import { TranslatePipe } from '@ngx-translate/core';
 import { EnergyReading } from '../../../domain/model/energy-reading.entity';
+import { ELECTRICITY_TARIFF_PER_KWH } from '../../../../shared/domain/model/energy-calculation.constants';
 
 @Component({
   selector: 'app-energy-chart',
@@ -33,7 +34,11 @@ export class EnergyChartComponent implements OnChanges {
         padding: 10,
         cornerRadius: 8,
         callbacks: {
-          label: (context) => ` ${context.parsed.y} kWh`
+          label: (context) => {
+            const kwh = Number(context.parsed.y ?? 0);
+            const cost = kwh * ELECTRICITY_TARIFF_PER_KWH;
+            return ` ${kwh.toFixed(2)} kWh · S/ ${cost.toFixed(2)}`;
+          }
         }
       }
     },
@@ -42,7 +47,10 @@ export class EnergyChartComponent implements OnChanges {
         grid: { display: false },
         ticks: {
           color: '#64748b',
-          font: { size: 11, weight: 'normal' }
+          font: { size: 11, weight: 'normal' },
+          autoSkip: true,
+          maxTicksLimit: 12,
+          maxRotation: 0
         }
       },
       y: {
@@ -52,7 +60,8 @@ export class EnergyChartComponent implements OnChanges {
         },
         ticks: {
           color: '#64748b',
-          font: { size: 11 }
+          font: { size: 11 },
+          callback: (value) => `${value} kWh`
         }
       }
     }
@@ -64,15 +73,34 @@ export class EnergyChartComponent implements OnChanges {
       {
         data: [],
         backgroundColor: [],
-        borderRadius: 6,
+        borderRadius: 8,
         borderSkipped: false,
-        barPercentage: 0.55
+        barPercentage: 0.55,
+        maxBarThickness: 44
       }
     ]
   };
 
+  get hasData(): boolean {
+    return Boolean(this.reading && this.reading.values && this.reading.values.length > 0);
+  }
+
+  get granularityKey(): string {
+    switch (this.selectedPeriod) {
+      case 'dia':
+        return 'CONSUMPTION.GRANULARITY_DAY';
+      case 'mes':
+        return 'CONSUMPTION.GRANULARITY_MONTH';
+      case 'ano':
+        return 'CONSUMPTION.GRANULARITY_YEAR';
+      case 'semana':
+      default:
+        return 'CONSUMPTION.GRANULARITY_WEEK';
+    }
+  }
+
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['reading'] && this.reading) {
+    if (changes['reading']) {
       this.updateChartData();
     }
   }
@@ -83,11 +111,28 @@ export class EnergyChartComponent implements OnChanges {
   }
 
   private updateChartData(): void {
-    if (!this.reading) return;
+    if (!this.hasData || !this.reading) {
+      this.barChartData = {
+        labels: [],
+        datasets: [
+          {
+            data: [],
+            backgroundColor: [],
+            borderRadius: 8,
+            borderSkipped: false,
+            barPercentage: 0.55,
+            maxBarThickness: 44
+          }
+        ]
+      };
+      this.chartDirective?.update();
+      return;
+    }
 
-    const colors = this.reading.values.map(val => {
-      return val > 70 ? '#1e40af' : '#bfdbfe';
-    });
+    const maxVal = Math.max(...this.reading.values, 0);
+    const colors = this.reading.values.map(val =>
+      val > 0 && val === maxVal ? '#1d4ed8' : '#60a5fa'
+    );
 
     this.barChartData = {
       labels: this.reading.labels,
@@ -95,10 +140,11 @@ export class EnergyChartComponent implements OnChanges {
         {
           data: this.reading.values,
           backgroundColor: colors,
-          hoverBackgroundColor: '#1d4ed8',
-          borderRadius: 6,
+          hoverBackgroundColor: '#1e40af',
+          borderRadius: 8,
           borderSkipped: false,
-          barPercentage: 0.55
+          barPercentage: 0.55,
+          maxBarThickness: 44
         }
       ]
     };

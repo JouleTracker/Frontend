@@ -89,11 +89,19 @@ export class ConsumptionApi extends BaseApi {
           return this.readingAssembler.toEntity(list[0]);
         }
         // Backend format: array of point-based readings { id, label, kwh, ... }
+        // Aggregate any duplicate labels (preserving chronological order) so each bar represents one bucket.
+        const bucketTotals = new Map<string, number>();
+        list.forEach((point, i) => {
+          const label = point.label ?? `#${i + 1}`;
+          const prev = bucketTotals.get(label) ?? 0;
+          bucketTotals.set(label, prev + (Number(point.kwh) || 0));
+        });
+
         const grouped: EnergyReadingResource = {
           id: list[0].id ?? 1,
           period,
-          labels: list.map((point, i) => point.label ?? `#${i + 1}`),
-          values: list.map(point => Number((point.kwh ?? 0).toFixed(2)))
+          labels: Array.from(bucketTotals.keys()),
+          values: Array.from(bucketTotals.values()).map(v => Number(v.toFixed(2)))
         };
         return this.readingAssembler.toEntity(grouped);
       }),
