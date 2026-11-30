@@ -2,7 +2,7 @@
   <div class="chart-header">
     <div class="header-left">
       <h3 class="chart-title">{{ 'CONSUMPTION.ENERGY_TITLE' | translate }}</h3>
-      <span class="chart-unit">kWh</span>
+      <span class="chart-unit">{{ granularityKey | translate }} · kWh</span>
     </div>
     <div class="period-selector">
       <button
@@ -37,11 +37,20 @@
   </div>
 
   <div class="chart-canvas-container">
-    <canvas
-      baseChart
-      [data]="barChartData"
-      [options]="barChartOptions"
-      [type]="barChartType">
-    </canvas>
+    @if (hasData) {
+      <canvas
+        baseChart
+        [data]="barChartData"
+        [options]="barChartOptions"
+        [type]="barChartType">
+      </canvas>
+    } @else {
+      <div class="empty-chart-state">
+        <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 20h18M7 16v-5m5 5V6m5 10v-8" />
+        </svg>
+        <p>{{ 'CONSUMPTION.NO_READINGS_PERIOD' | translate }}</p>
+      </div>
+    }
   </div>
 </div>
