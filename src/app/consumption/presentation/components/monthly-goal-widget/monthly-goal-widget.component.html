@@ -1,4 +1,4 @@
-<section class="goal-card" aria-label="Meta mensual de consumo">
+<section class="goal-card" [attr.aria-label]="'CONSUMPTION.GOAL_TITLE' | translate">
   <div class="goal-header">
     <div class="goal-title-group">
       <div class="goal-icon-wrapper">
@@ -6,29 +6,29 @@
       </div>
       <div>
         <div class="title-line">
-          <h3 class="goal-title">Meta mensual de consumo</h3>
+          <h3 class="goal-title">{{ 'CONSUMPTION.GOAL_TITLE' | translate }}</h3>
           @if (store.monthlyGoal(); as goal) {
             <span class="period-pill">{{ goal.formattedPeriod }}</span>
           }
         </div>
-        <p class="goal-subtitle">Controla tu consumo acumulado frente a tu límite mensual en kWh</p>
+        <p class="goal-subtitle">{{ 'CONSUMPTION.GOAL_SUBTITLE' | translate }}</p>
       </div>
     </div>
 
     <button type="button" class="btn-goal-action" (click)="openModal()">
       <mat-icon>{{ store.monthlyGoal() ? 'edit' : 'add' }}</mat-icon>
-      {{ store.monthlyGoal() ? 'Editar meta' : 'Definir meta' }}
+      {{ (store.monthlyGoal() ? 'CONSUMPTION.GOAL_EDIT_BTN' : 'CONSUMPTION.GOAL_SET_BTN') | translate }}
     </button>
   </div>
 
   @if (store.monthlyGoalLoading() && !store.monthlyGoal()) {
-    <p class="goal-loading">Cargando meta mensual...</p>
+    <p class="goal-loading">{{ 'CONSUMPTION.GOAL_LOADING' | translate }}</p>
   } @else if (store.monthlyGoal(); as goal) {
     <div class="goal-progress-section">
       <div class="goal-numbers-row">
         <div class="consumed-vs-target">
           <span class="current-kwh">{{ goal.currentKwh | number:'1.1-1' }} kWh</span>
-          <span class="target-kwh">de {{ goal.targetKwh | number:'1.1-1' }} kWh</span>
+          <span class="target-kwh">{{ 'CONSUMPTION.GOAL_OF_TARGET' | translate:{ target: (goal.targetKwh | number:'1.1-1') } }}</span>
         </div>
         <span class="pct-badge" [ngClass]="goal.statusLevel">
           {{ goal.progressPercentage | number:'1.0-1' }}%
@@ -46,18 +46,18 @@
       <div class="goal-footer">
         @if (goal.exceeded) {
           <span class="status-text exceeded">
-            Has superado tu meta mensual por {{ goal.exceededByKwh | number:'1.1-1' }} kWh.
+            {{ 'CONSUMPTION.GOAL_EXCEEDED_TEXT' | translate:{ kwh: (goal.exceededByKwh | number:'1.1-1') } }}
           </span>
         } @else {
           <span class="status-text normal">
-            Te quedan {{ goal.remainingKwh | number:'1.1-1' }} kWh disponibles este mes.
+            {{ 'CONSUMPTION.GOAL_REMAINING_TEXT' | translate:{ kwh: (goal.remainingKwh | number:'1.1-1') } }}
           </span>
         }
       </div>
     </div>
   } @else {
     <div class="goal-empty">
-      <p>Aún no has definido una meta mensual para controlar tu consumo en kWh.</p>
+      <p>{{ 'CONSUMPTION.GOAL_EMPTY' | translate }}</p>
     </div>
   }
 </section>

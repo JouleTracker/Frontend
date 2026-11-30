@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
+import { TranslatePipe } from '@ngx-translate/core';
 import { ConsumptionStore } from '../../../application/consumption.store';
 import {
   MonthlyGoalFormSubmit,
@@ -10,7 +11,7 @@ import {
 @Component({
   selector: 'app-monthly-goal-widget',
   standalone: true,
-  imports: [CommonModule, MatIconModule, MonthlyGoalModalComponent],
+  imports: [CommonModule, MatIconModule, TranslatePipe, MonthlyGoalModalComponent],
   templateUrl: './monthly-goal-widget.component.html',
   styleUrl: './monthly-goal-widget.component.css'
 })

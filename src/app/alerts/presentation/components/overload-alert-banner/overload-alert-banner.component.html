@@ -6,31 +6,31 @@
       </div>
       <div class="banner-copy">
         <div class="banner-title-row">
-          <span class="critical-pill">SOBRECARGA DETECTADA</span>
+          <span class="critical-pill">{{ 'ALERTS.OVERLOAD_PILL' | translate }}</span>
           <strong class="banner-title">{{ primary.title }}</strong>
           @if (store.criticalOverloadAlerts().length > 1) {
-            <span class="extra-count">+{{ store.criticalOverloadAlerts().length - 1 }} más</span>
+            <span class="extra-count">{{ 'ALERTS.OVERLOAD_EXTRA' | translate:{ count: store.criticalOverloadAlerts().length - 1 } }}</span>
           }
         </div>
         <p class="banner-desc">
-          {{ primary.dynamicMessage }} — Desconecta equipos de alto consumo para prevenir daños o cortes eléctricos.
+          {{ primary.dynamicMessage }} — {{ 'ALERTS.OVERLOAD_ACTION_HINT' | translate }}
         </p>
       </div>
     </div>
 
     <div class="banner-actions">
       <button type="button" class="btn-banner-outline" (click)="openModal(primary)">
-        Ver detalle
+        {{ 'ALERTS.BTN_VIEW_DETAIL' | translate }}
       </button>
       <button type="button" class="btn-banner-danger" (click)="goToDevices()">
-        Revisar dispositivos
+        {{ 'ALERTS.BTN_CHECK_DEVICES' | translate }}
       </button>
       <button
         type="button"
         class="btn-banner-ack"
         [disabled]="store.updatingId() === primary.id"
         (click)="acknowledgeAlert(primary)">
-        Marcar leída
+        {{ 'ALERTS.BTN_MARK_READ' | translate }}
       </button>
     </div>
   </section>
@@ -44,10 +44,10 @@
           <mat-icon>bolt</mat-icon>
         </div>
         <div>
-          <span class="modal-kicker">Prevención de sobrecarga · Severidad crítica</span>
+          <span class="modal-kicker">{{ 'ALERTS.MODAL_KICKER' | translate }}</span>
           <h2 id="overload-modal-title" class="modal-title">{{ modalAlert.title }}</h2>
         </div>
-        <button type="button" class="modal-close-btn" aria-label="Cerrar modal" (click)="closeModal()">
+        <button type="button" class="modal-close-btn" [attr.aria-label]="'ALERTS.MODAL_CLOSE_ARIA' | translate" (click)="closeModal()">
           <mat-icon>close</mat-icon>
         </button>
       </div>
@@ -57,19 +57,19 @@
 
         <div class="modal-details-grid">
           <div class="detail-box">
-            <span class="detail-label">Dispositivo / Sensor</span>
+            <span class="detail-label">{{ 'ALERTS.LABEL_DEVICE_SENSOR' | translate }}</span>
             <strong class="detail-value">{{ modalAlert.deviceName }}</strong>
           </div>
           <div class="detail-box">
-            <span class="detail-label">Ubicación</span>
+            <span class="detail-label">{{ 'ALERTS.LABEL_LOCATION' | translate }}</span>
             <strong class="detail-value">{{ modalAlert.location }}</strong>
           </div>
           <div class="detail-box">
-            <span class="detail-label">Potencia actual</span>
+            <span class="detail-label">{{ 'ALERTS.LABEL_CURRENT_POWER' | translate }}</span>
             <strong class="detail-value danger-text">{{ modalAlert.currentPowerKw | number:'1.2-2' }} kW</strong>
           </div>
           <div class="detail-box">
-            <span class="detail-label">Hora de detección</span>
+            <span class="detail-label">{{ 'ALERTS.LABEL_DETECTED_AT' | translate }}</span>
             <strong class="detail-value">{{ modalAlert.timestamp }}</strong>
           </div>
         </div>
@@ -77,16 +77,15 @@
         <div class="prevention-box">
           <mat-icon>shield</mat-icon>
           <p>
-            <strong>Acción recomendada:</strong> Apaga o desconecta los equipos de mayor carga desde
-            <em>Dispositivos</em> para evitar disparos térmicos y reducir el pico de demanda.
+            <strong>{{ 'ALERTS.RECOMMENDED_ACTION_LABEL' | translate }}</strong> {{ 'ALERTS.RECOMMENDED_ACTION_BODY' | translate }}
           </p>
         </div>
       </div>
 
       <div class="modal-footer">
-        <button type="button" class="btn-modal-secondary" (click)="goToAlerts()">Ver todas las alertas</button>
-        <button type="button" class="btn-modal-ack" (click)="acknowledgeAlert(modalAlert)">Marcar como atendida</button>
-        <button type="button" class="btn-modal-primary" (click)="goToDevices()">Ir a dispositivos</button>
+        <button type="button" class="btn-modal-secondary" (click)="goToAlerts()">{{ 'ALERTS.BTN_VIEW_ALL_ALERTS' | translate }}</button>
+        <button type="button" class="btn-modal-ack" (click)="acknowledgeAlert(modalAlert)">{{ 'ALERTS.BTN_MARK_ATTENDED' | translate }}</button>
+        <button type="button" class="btn-modal-primary" (click)="goToDevices()">{{ 'ALERTS.BTN_GO_DEVICES' | translate }}</button>
       </div>
     </div>
   </div>
