@@ -1,7 +1,8 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MonthlyGoal } from '../../../domain/model/monthly-goal.entity';
 
 export interface MonthlyGoalFormSubmit {
@@ -13,11 +14,12 @@ export interface MonthlyGoalFormSubmit {
 @Component({
   selector: 'app-monthly-goal-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule],
+  imports: [CommonModule, FormsModule, MatIconModule, TranslatePipe],
   templateUrl: './monthly-goal-modal.component.html',
   styleUrl: './monthly-goal-modal.component.css'
 })
 export class MonthlyGoalModalComponent implements OnChanges {
+  private readonly translate = inject(TranslateService);
   @Input() isOpen: boolean = false;
   @Input() goal: MonthlyGoal | null = null;
   @Input() saving: boolean = false;
@@ -46,7 +48,11 @@ export class MonthlyGoalModalComponent implements OnChanges {
 
   onSubmit(): void {
     if (!this.targetKwhInput || Number(this.targetKwhInput) <= 0) {
-      this.validationError = 'Ingresa una meta mensual mayor a 0 kWh.';
+      const msg = this.translate.instant('CONSUMPTION.GOAL_VALIDATION_POSITIVE');
+      this.validationError =
+        msg && msg !== 'CONSUMPTION.GOAL_VALIDATION_POSITIVE'
+          ? msg
+          : 'Enter a monthly goal greater than 0 kWh.';
       return;
     }
     this.validationError = null;

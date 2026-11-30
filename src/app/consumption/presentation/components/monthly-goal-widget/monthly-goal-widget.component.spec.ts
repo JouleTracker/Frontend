@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideTranslateService } from '@ngx-translate/core';
 import { MonthlyGoalWidgetComponent } from './monthly-goal-widget.component';
 import { ConsumptionStore } from '../../../application/consumption.store';
 import { MonthlyGoal } from '../../../domain/model/monthly-goal.entity';
@@ -29,7 +30,7 @@ describe('MonthlyGoalWidgetComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [MonthlyGoalWidgetComponent],
-      providers: [{ provide: ConsumptionStore, useValue: mockConsumptionStore }]
+      providers: [provideTranslateService(), { provide: ConsumptionStore, useValue: mockConsumptionStore }]
     }).compileComponents();
   });
 
@@ -38,7 +39,7 @@ describe('MonthlyGoalWidgetComponent', () => {
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Meta mensual de consumo');
+    expect(compiled.querySelector('.goal-title')?.textContent).toContain('CONSUMPTION.GOAL_TITLE');
     expect(compiled.querySelector('.progress-fill')).toBeTruthy();
     expect(compiled.textContent).toContain('150.0 kWh');
   });

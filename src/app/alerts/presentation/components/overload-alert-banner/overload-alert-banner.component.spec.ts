@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { provideTranslateService } from '@ngx-translate/core';
 import { OverloadAlertBannerComponent } from './overload-alert-banner.component';
 import { AlertsStore } from '../../../application/alerts.store';
 import { Alert } from '../../../domain/model/alert.entity';
@@ -32,6 +33,7 @@ describe('OverloadAlertBannerComponent', () => {
       imports: [OverloadAlertBannerComponent],
       providers: [
         provideRouter([]),
+        provideTranslateService(),
         { provide: AlertsStore, useValue: mockAlertsStore }
       ]
     }).compileComponents();
@@ -45,7 +47,7 @@ describe('OverloadAlertBannerComponent', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.overload-banner')).toBeTruthy();
-    expect(compiled.textContent).toContain('SOBRECARGA DETECTADA');
+    expect(compiled.querySelector('.critical-pill')?.textContent).toContain('ALERTS.OVERLOAD_PILL');
     expect(compiled.querySelector('.overload-modal-card')).toBeTruthy();
   });
 
