@@ -39,6 +39,16 @@ export class AlertsStore implements OnDestroy {
   private readonly errorSignal = signal<string | null>(null);
   readonly error = this.errorSignal.asReadonly();
 
+  private readonly shownOverloadModalIds = new Set<number>();
+
+  hasShownOverloadModal(alertId: number): boolean {
+    return this.shownOverloadModalIds.has(alertId);
+  }
+
+  markOverloadModalShown(alertId: number): void {
+    this.shownOverloadModalIds.add(alertId);
+  }
+
   private pollingHandle: ReturnType<typeof setInterval> | null = null;
 
   readonly criticalOverloadAlerts = computed(() => {

@@ -5,7 +5,7 @@
   </div>
 
   <div class="alerts-list">
-    @for (alert of store.alerts(); track alert.id) {
+    @for (alert of store.alerts().slice(0, 4); track alert.id) {
       <div class="alert-item" [ngClass]="alert.severity">
         <div class="alert-icon-wrapper">
           <mat-icon class="alert-icon">
