@@ -19,11 +19,13 @@ export class ComparisonChartComponent implements OnChanges {
 
   @Input() items: ComparativeConsumption[] = [];
   @Input() histories: ConsumptionHistory[] = [];
+  @Input() selectedPeriod: 'dia' | 'semana' | 'mes' | 'ano' = 'semana';
 
   @ViewChild(BaseChartDirective) chartDirective?: BaseChartDirective;
 
-  public viewMode: 'period' | 'weekly' = 'weekly';
+  public viewMode: 'period' | 'weekly' = 'period';
   public weeklyDeltaPercent: number | null = null;
+  public hasChartData = false;
   public barChartType: ChartType = 'bar';
 
   constructor() {
@@ -41,7 +43,7 @@ export class ComparisonChartComponent implements OnChanges {
         padding: 8,
         cornerRadius: 6,
         callbacks: {
-          label: (context) => ` ${context.dataset.label}: ${context.parsed.y} kWh`
+          label: (context) => ` ${context.dataset.label}: ${Number(context.parsed.y ?? 0).toFixed(2)} kWh`
         }
       }
     },
@@ -87,8 +89,25 @@ export class ComparisonChartComponent implements OnChanges {
     ]
   };
 
+  get subtitleKey(): string {
+    if (this.viewMode === 'weekly') {
+      return 'CONSUMPTION.COMPARE_WEEKLY_SUBTITLE';
+    }
+    switch (this.selectedPeriod) {
+      case 'dia':
+        return 'CONSUMPTION.COMPARE_DAY_SUBTITLE';
+      case 'mes':
+        return 'CONSUMPTION.COMPARE_MONTH_SUBTITLE';
+      case 'ano':
+        return 'CONSUMPTION.COMPARE_YEAR_SUBTITLE';
+      case 'semana':
+      default:
+        return 'CONSUMPTION.COMPARE_WEEK_SUBTITLE';
+    }
+  }
+
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['items'] || changes['histories']) {
+    if (changes['items'] || changes['histories'] || changes['selectedPeriod']) {
       this.updateChart();
     }
   }
@@ -110,20 +129,21 @@ export class ComparisonChartComponent implements OnChanges {
     if (this.viewMode === 'weekly' && this.histories && this.histories.length > 0) {
       const weekly = this.buildWeeklyComparison(this.histories);
       this.weeklyDeltaPercent = weekly.deltaPercent;
+      this.hasChartData = [...weekly.previousData, ...weekly.currentData].some(v => v > 0);
       this.barChartData = {
         labels: weekly.labels,
         datasets: [
           {
             label: prevLabel,
             data: weekly.previousData,
-            backgroundColor: '#e2e8f0',
+            backgroundColor: '#cbd5e1',
             borderRadius: 4,
             barPercentage: 0.65
           },
           {
             label: currLabel,
             data: weekly.currentData,
-            backgroundColor: '#86efac',
+            backgroundColor: '#22c55e',
             borderRadius: 4,
             barPercentage: 0.65
           }
@@ -134,21 +154,25 @@ export class ComparisonChartComponent implements OnChanges {
     }
 
     this.weeklyDeltaPercent = null;
-    const hasData = this.items && this.items.length > 0;
+    const hasItems = this.items && this.items.length > 0;
+    const prevData = hasItems ? this.items.map(i => i.previousPeriod) : [];
+    const currData = hasItems ? this.items.map(i => i.currentPeriod) : [];
+    this.hasChartData = [...prevData, ...currData].some(v => v > 0);
+
     this.barChartData = {
-      labels: hasData ? this.items.map(i => i.month) : [],
+      labels: hasItems ? this.items.map(i => i.month) : [],
       datasets: [
         {
           label: prevLabel,
-          data: hasData ? this.items.map(i => i.previousPeriod) : [],
-          backgroundColor: '#e2e8f0',
+          data: prevData,
+          backgroundColor: '#cbd5e1',
           borderRadius: 4,
           barPercentage: 0.65
         },
         {
           label: currLabel,
-          data: hasData ? this.items.map(i => i.currentPeriod) : [],
-          backgroundColor: '#86efac',
+          data: currData,
+          backgroundColor: '#22c55e',
           borderRadius: 4,
           barPercentage: 0.65
         }

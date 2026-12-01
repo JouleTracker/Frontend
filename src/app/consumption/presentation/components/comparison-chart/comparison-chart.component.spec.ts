@@ -27,6 +27,7 @@ describe('ComparisonChartComponent', () => {
       new ConsumptionHistory({ id: 3, date: '2026-11-26', consumption: '12.00 kWh', cost: 'S/ 8.40', status: 'Normal' })
     ];
     component.histories = histories;
+    component.setViewMode('weekly');
     component.ngOnChanges({
       histories: new SimpleChange([], histories, true)
     });
@@ -38,7 +39,7 @@ describe('ComparisonChartComponent', () => {
     expect(component.weeklyDeltaPercent).toBe(-20);
   });
 
-  it('switches cleanly between weekly and period comparison modes', () => {
+  it('defaults to period mode and switches cleanly to weekly mode', () => {
     const items = [
       new ComparativeConsumption({ id: 1, month: 'Nov', currentPeriod: 90, previousPeriod: 100 })
     ];
@@ -52,10 +53,13 @@ describe('ComparisonChartComponent', () => {
       histories: new SimpleChange([], histories, true)
     });
 
-    component.setViewMode('period');
     expect(component.viewMode).toBe('period');
     expect(component.weeklyDeltaPercent).toBeNull();
     expect(component.barChartData.labels).toEqual(['Nov']);
     expect(component.barChartData.datasets[1].data).toEqual([90]);
+
+    component.setViewMode('weekly');
+    expect(component.viewMode).toBe('weekly');
+    expect(component.barChartData.labels).toEqual(['W1', 'W2', 'W3', 'W4']);
   });
 });

@@ -99,7 +99,8 @@
     <div class="col-third">
       <app-comparison-chart
         [items]="store.comparativeConsumptions()"
-        [histories]="store.consumptionHistories()">
+        [histories]="store.consumptionHistories()"
+        [selectedPeriod]="store.selectedPeriod()">
       </app-comparison-chart>
     </div>
     <div class="col-third">

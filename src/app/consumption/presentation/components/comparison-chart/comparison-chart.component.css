@@ -73,9 +73,60 @@
   color: #64748b;
 }
 
+.chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 10px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #475569;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  display: inline-block;
+}
+
+.legend-dot.current {
+  background: #22c55e;
+}
+
+.legend-dot.previous {
+  background: #cbd5e1;
+}
+
 .chart-container {
   position: relative;
   flex: 1;
   min-height: 140px;
   width: 100%;
+}
+
+.empty-compare-state {
+  height: 100%;
+  min-height: 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  padding: 16px;
+  text-align: center;
+}
+
+.empty-compare-state p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #64748b;
+  font-weight: 500;
 }
