@@ -19,13 +19,22 @@ export class OverloadAlertBannerComponent {
 
   readonly modalOpen = signal<boolean>(false);
   readonly selectedAlert = signal<Alert | null>(null);
-  private readonly shownModalAlertIds = new Set<number>();
+  private readonly localShownModalAlertIds = new Set<number>();
 
   constructor() {
     effect(() => {
       const primary = this.store.primaryOverloadAlert();
-      if (primary && primary.severity === 'critical' && !this.shownModalAlertIds.has(primary.id)) {
-        this.shownModalAlertIds.add(primary.id);
+      const alreadyShown = primary
+        ? (this.store.hasShownOverloadModal
+            ? this.store.hasShownOverloadModal(primary.id)
+            : this.localShownModalAlertIds.has(primary.id))
+        : false;
+      if (primary && primary.severity === 'critical' && !alreadyShown) {
+        if (this.store.markOverloadModalShown) {
+          this.store.markOverloadModalShown(primary.id);
+        } else {
+          this.localShownModalAlertIds.add(primary.id);
+        }
         this.selectedAlert.set(primary);
         this.modalOpen.set(true);
       }
