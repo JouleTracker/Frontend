@@ -4,7 +4,9 @@ import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RecommendationsStore } from '../../../application/recommendations.store';
+import { RecommendationImpact } from '../../../domain/model/recommendation.entity';
 import { IamStore } from '../../../../iam/application/iam.store';
+import { EnergyCalculationService } from '../../../../shared/domain/model/energy-calculation.constants';
 import {
   PlanUpgradeRequiredComponent
 } from '../../../../shared/presentation/components/plan-upgrade-required/plan-upgrade-required';
@@ -12,6 +14,11 @@ import {
 interface CategoryOption {
   label: string;
   value: string;
+}
+
+interface ImpactOption {
+  label: string;
+  value: 'all' | RecommendationImpact;
 }
 
 @Component({
@@ -49,8 +56,25 @@ export class RecommendationsViewComponent implements OnInit {
     'Otros': 'DEVICES.CAT_OTHER',
   };
 
+  readonly impactOptions: ImpactOption[] = [
+    { label: 'RECOMMENDATIONS.IMPACT_ALL', value: 'all' },
+    { label: 'RECOMMENDATIONS.IMPACT_HIGH', value: 'high' },
+    { label: 'RECOMMENDATIONS.IMPACT_MEDIUM', value: 'medium' },
+    { label: 'RECOMMENDATIONS.IMPACT_LOW', value: 'low' },
+  ];
+
   getCategoryKey(cat: string): string {
     return this.categoryKeyMap[cat] ?? cat;
+  }
+
+  getImpactKey(impact?: RecommendationImpact | string): string {
+    if (impact === 'high') return 'RECOMMENDATIONS.IMPACT_HIGH';
+    if (impact === 'medium') return 'RECOMMENDATIONS.IMPACT_MEDIUM';
+    return 'RECOMMENDATIONS.IMPACT_LOW';
+  }
+
+  getCo2Avoided(kwh: number): number {
+    return EnergyCalculationService.calculateAvoidedEmissions(kwh);
   }
 
   /** Opciones de categoría derivadas dinámicamente con tipado explícito */
@@ -71,6 +95,14 @@ export class RecommendationsViewComponent implements OnInit {
 
   onSelectCategory(value: string): void {
     this.store.setCategory(value);
+  }
+
+  onSelectImpact(value: 'all' | RecommendationImpact): void {
+    this.store.setImpact?.(value);
+  }
+
+  onToggleCompleted(id: number): void {
+    this.store.toggleCompleted?.(id);
   }
 
   onSortChange(event: Event): void {

@@ -4,33 +4,91 @@ import { firstValueFrom } from 'rxjs';
 import { RecommendationsApi } from '../infrastructure/recommendations-api';
 import {
   CreateRecommendationPayload,
+  RecommendationImpact,
   RecommendationItem,
   RecommendationMetrics
 } from '../domain/model/recommendation.entity';
+import {
+  generateApplianceRecommendations,
+  inferImpact,
+  inferRecommendationIcon,
+  RecommendationLang
+} from '../domain/model/appliance-recommendations.generator';
 import { IamStore } from '../../iam/application/iam.store';
+import { DevicesStore } from '../../devices/application/devices.store';
+import { SensorsStore } from '../../iot/application/sensors.store';
+import { ConsumptionStore } from '../../consumption/application/consumption.store';
 import { EnergyCalculationService } from '../../shared/domain/model/energy-calculation.constants';
 
 @Injectable({ providedIn: 'root' })
 export class RecommendationsStore {
   private readonly api = inject(RecommendationsApi);
   private readonly iamStore = inject(IamStore);
+  private readonly devicesStore = inject(DevicesStore);
+  private readonly sensorsStore = inject(SensorsStore);
+  private readonly consumptionStore = inject(ConsumptionStore);
   private readonly translate = inject(TranslateService);
 
   private readonly _items = signal<RecommendationItem[]>([]);
+  private readonly _completedGeneratedIds = signal<Set<number>>(new Set());
+
   readonly selectedCategory = signal<string>('Todas');
+  readonly selectedImpact = signal<'all' | RecommendationImpact>('all');
   readonly selectedSort = signal<'impact' | 'name'>('impact');
 
   readonly isLoading = signal<boolean>(false);
   readonly isSubmitting = signal<boolean>(false);
   readonly errorMessage = signal<string | null>(null);
 
-  /** Lista de recomendaciones obtenidas directamente desde el backend */
-  readonly allRecommendations = computed<RecommendationItem[]>(() => this._items());
+  private readonly activeLang = computed<RecommendationLang>(() => {
+    const raw = (this.translate.currentLang() || this.translate.getCurrentLang() || localStorage.getItem('joule_lang') || 'es')
+      .toLowerCase();
+    return raw.startsWith('en') ? 'en' : 'es';
+  });
+
+  /**
+   * Lista unificada de recomendaciones: combina las del backend con sugerencias
+   * inteligentes generadas desde los electrodomésticos y telemetría de consumo del usuario.
+   */
+  readonly allRecommendations = computed<RecommendationItem[]>(() => {
+    const userId = this.iamStore.currentUserId() ?? 1;
+    const lang = this.activeLang();
+    const completedIds = this._completedGeneratedIds();
+
+    const backendEnriched: RecommendationItem[] = this._items().map((item) => {
+      const savingKwh = item.estimatedSavingKwh ?? 0;
+      const savingAmount =
+        item.estimatedSavingAmount > 0
+          ? item.estimatedSavingAmount
+          : EnergyCalculationService.calculateCost(savingKwh);
+
+      return {
+        ...item,
+        estimatedSavingKwh: savingKwh,
+        estimatedSavingAmount: savingAmount,
+        completed: item.completed || completedIds.has(item.id),
+        impact: item.impact ?? inferImpact(savingKwh, item.consumptionSharePct),
+        icon: item.icon ?? inferRecommendationIcon(item.title, item.category)
+      };
+    });
+
+    const generated = generateApplianceRecommendations({
+      userId,
+      lang,
+      devices: this.devicesStore.devices(),
+      sensors: this.sensorsStore.sensors(),
+      distributions: this.consumptionStore.liveDeviceDistributions(),
+      existingBackendItems: backendEnriched,
+      completedIds
+    });
+
+    return [...backendEnriched, ...generated];
+  });
 
   /** Categorías dinámicas disponibles para el filtro */
   readonly availableCategories = computed<string[]>(() => {
     const set = new Set<string>();
-    this._items().forEach((r) => {
+    this.allRecommendations().forEach((r) => {
       if (r.category) {
         set.add(r.category);
       }
@@ -39,13 +97,18 @@ export class RecommendationsStore {
   });
 
   readonly filteredRecommendations = computed<RecommendationItem[]>(() => {
-    let result = [...this._items()];
+    let result = [...this.allRecommendations()];
     const category = this.selectedCategory();
+    const impact = this.selectedImpact();
 
     if (category !== 'Todas') {
       result = result.filter(
         (item) => this.normalizeText(item.category) === this.normalizeText(category)
       );
+    }
+
+    if (impact !== 'all') {
+      result = result.filter((item) => (item.impact ?? inferImpact(item.estimatedSavingKwh)) === impact);
     }
 
     if (this.selectedSort() === 'impact') {
@@ -61,9 +124,21 @@ export class RecommendationsStore {
     return result;
   });
 
-  /** Métricas reales calculadas exclusivamente a partir de las recomendaciones del backend */
+  /** Top recomendaciones ordenadas por mayor impacto para el widget en Consumo */
+  readonly topConsumptionRecommendations = computed<RecommendationItem[]>(() => {
+    return [...this.allRecommendations()]
+      .filter((item) => !item.completed)
+      .sort(
+        (a, b) =>
+          (b.consumptionSharePct ?? 0) - (a.consumptionSharePct ?? 0) ||
+          b.estimatedSavingKwh - a.estimatedSavingKwh
+      )
+      .slice(0, 3);
+  });
+
+  /** Métricas reales calculadas a partir de todas las recomendaciones activas y generadas */
   readonly metrics = computed<RecommendationMetrics>(() => {
-    const items = this._items();
+    const items = this.allRecommendations();
 
     const totalEstimatedSavingKwh = Number(
       items.reduce((acc, item) => acc + (item.estimatedSavingKwh ?? 0), 0).toFixed(2)
@@ -112,7 +187,8 @@ export class RecommendationsStore {
         this.isLoading.set(false);
       },
       error: () => {
-        this.errorMessage.set(this.translate.instant('RECOMMENDATIONS.LOAD_ERROR'));
+        // Keep generated appliance-based recommendations available even if backend returns empty/error
+        this._items.set([]);
         this.isLoading.set(false);
       }
     });
@@ -141,8 +217,24 @@ export class RecommendationsStore {
     this.selectedCategory.set(category);
   }
 
+  setImpact(impact: 'all' | RecommendationImpact): void {
+    this.selectedImpact.set(impact);
+  }
+
   setSort(sort: 'impact' | 'name'): void {
     this.selectedSort.set(sort);
+  }
+
+  toggleCompleted(id: number): void {
+    this._completedGeneratedIds.update((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
   }
 
   private normalizeText(text: string): string {

@@ -1,4 +1,5 @@
 export type RecommendationCategory = 'SAVING' | 'EFFICIENCY' | 'MAINTENANCE' | 'GENERAL';
+export type RecommendationImpact = 'high' | 'medium' | 'low';
 
 export interface RecommendationMetrics {
   readonly totalEstimatedSavingKwh: number;
@@ -20,6 +21,11 @@ export interface RecommendationItem {
   readonly category: RecommendationCategory | string;
   readonly completed: boolean;
   readonly createdAt: string;
+  readonly deviceName?: string;
+  readonly consumptionSharePct?: number;
+  readonly impact?: RecommendationImpact;
+  readonly icon?: string;
+  readonly isGenerated?: boolean;
 }
 
 export interface CreateRecommendationPayload {
