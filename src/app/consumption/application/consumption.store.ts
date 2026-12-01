@@ -252,6 +252,18 @@ export class ConsumptionStore {
         // Keep current summary if period refresh fails
       }
     });
+    this.api.getDeviceDistribution(period).subscribe({
+      next: data => this.deviceDistributionsSignal.set(data),
+      error: () => {}
+    });
+    this.api.getComparativeConsumption(period).subscribe({
+      next: data => this.comparativeConsumptionsSignal.set(data),
+      error: () => {}
+    });
+    this.api.getConsumptionHistory(period).subscribe({
+      next: data => this.consumptionHistoriesSignal.set(data),
+      error: () => {}
+    });
   }
 
   loadEnergyReadings(period: 'dia' | 'semana' | 'mes' | 'ano'): void {

@@ -2,7 +2,7 @@
   <div class="chart-header">
     <div>
       <h3 class="chart-title">{{ 'CONSUMPTION.VS_PREVIOUS_PERIOD' | translate }}</h3>
-      <span class="chart-unit">kWh</span>
+      <span class="chart-unit">{{ subtitleKey | translate }} · kWh</span>
       @if (weeklyDeltaPercent !== null) {
         <span
           class="weekly-delta-badge"
@@ -17,28 +17,45 @@
       <button
         type="button"
         class="toggle-btn"
-        [class.active]="viewMode === 'weekly'"
-        (click)="setViewMode('weekly')"
-      >
-        {{ 'CONSUMPTION.WEEKLY_VIEW' | translate }}
-      </button>
-      <button
-        type="button"
-        class="toggle-btn"
         [class.active]="viewMode === 'period'"
         (click)="setViewMode('period')"
       >
         {{ 'CONSUMPTION.PERIOD_VIEW' | translate }}
       </button>
+      <button
+        type="button"
+        class="toggle-btn"
+        [class.active]="viewMode === 'weekly'"
+        (click)="setViewMode('weekly')"
+      >
+        {{ 'CONSUMPTION.WEEKLY_VIEW' | translate }}
+      </button>
     </div>
   </div>
 
+  <div class="chart-legend" aria-label="Legend">
+    <span class="legend-item">
+      <span class="legend-dot current"></span>
+      {{ 'CONSUMPTION.CURRENT_PERIOD' | translate }}
+    </span>
+    <span class="legend-item">
+      <span class="legend-dot previous"></span>
+      {{ 'CONSUMPTION.PREVIOUS_PERIOD' | translate }}
+    </span>
+  </div>
+
   <div class="chart-container">
-    <canvas
-      baseChart
-      [data]="barChartData"
-      [options]="barChartOptions"
-      [type]="barChartType">
-    </canvas>
+    @if (hasChartData) {
+      <canvas
+        baseChart
+        [data]="barChartData"
+        [options]="barChartOptions"
+        [type]="barChartType">
+      </canvas>
+    } @else {
+      <div class="empty-compare-state">
+        <p>{{ 'CONSUMPTION.COMPARE_EMPTY' | translate }}</p>
+      </div>
+    }
   </div>
 </div>
