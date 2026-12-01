@@ -185,108 +185,160 @@
   <!-- Modal: Crear / Editar Área (US-31) -->
   @if (showModal()) {
     <div class="modal-backdrop" (click)="closeModal()" aria-hidden="true"></div>
-    <div class="modal-container" role="dialog" aria-modal="true" [attr.aria-labelledby]="'modal-title'">
+    <div class="modal-container area-modal" role="dialog" aria-modal="true" [attr.aria-labelledby]="'modal-title'">
       <header class="modal-header">
-        <h2 id="modal-title">{{ (isEditing() ? 'AREAS.EDIT_TITLE' : 'AREAS.CREATE_TITLE') | translate }}</h2>
+        <div class="modal-title-group">
+          <div class="modal-header-icon">
+            <mat-icon>{{ form.controls.icon.value || 'domain' }}</mat-icon>
+          </div>
+          <div>
+            <h2 id="modal-title">{{ (isEditing() ? 'AREAS.EDIT_TITLE' : 'AREAS.CREATE_TITLE') | translate }}</h2>
+            <p class="modal-subtitle">{{ 'AREAS.MODAL_SUBTITLE' | translate }}</p>
+          </div>
+        </div>
         <button type="button" class="btn-close" (click)="closeModal()" [attr.aria-label]="'AREAS.CLOSE_MODAL_ARIA' | translate">
           <mat-icon>close</mat-icon>
         </button>
       </header>
 
       <form [formGroup]="form" (ngSubmit)="saveArea()" class="modal-form">
-        @if (formError()) {
-          <div class="form-error-banner">
-            <mat-icon>error_outline</mat-icon>
-            <span>{{ formError() }}</span>
-          </div>
-        }
-
-        <!-- Nombre del Área (Requerido) -->
-        <div class="form-group">
-          <label for="areaName" class="form-label">
-            {{ 'AREAS.NAME_LABEL' | translate }} <span class="required">*</span>
-          </label>
-          <input
-            id="areaName"
-            type="text"
-            formControlName="name"
-            class="form-input"
-            [class.input-error]="form.get('name')?.invalid && form.get('name')?.touched"
-            [placeholder]="'AREAS.NAME_PH' | translate"
-          />
-          @if (form.get('name')?.invalid && form.get('name')?.touched) {
-            <span class="field-error">{{ 'AREAS.NAME_REQUIRED' | translate }}</span>
+        <div class="modal-body">
+          @if (formError()) {
+            <div class="form-error-banner">
+              <mat-icon>error_outline</mat-icon>
+              <span>{{ formError() }}</span>
+            </div>
           }
-        </div>
 
-        <!-- Piso / Nivel -->
-        <div class="form-group">
-          <label for="areaFloor" class="form-label">
-            {{ 'AREAS.FLOOR_LABEL' | translate }} <span class="required">*</span>
-          </label>
-          <select id="areaFloor" formControlName="floor" class="form-select">
-            @for (f of availableFloors; track f) {
-              <option [value]="f">{{ getFloorKey(f) | translate }}</option>
+          <!-- Nombre + Piso (2-col row) -->
+          <div class="form-row-2col">
+            <div class="form-group">
+              <label for="areaName" class="form-label">
+                {{ 'AREAS.NAME_LABEL' | translate }} <span class="required">*</span>
+              </label>
+              <input
+                id="areaName"
+                type="text"
+                formControlName="name"
+                class="form-input"
+                [class.input-error]="form.get('name')?.invalid && form.get('name')?.touched"
+                [placeholder]="'AREAS.NAME_PH' | translate"
+              />
+              @if (form.get('name')?.invalid && form.get('name')?.touched) {
+                <span class="field-error">{{ 'AREAS.NAME_REQUIRED' | translate }}</span>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="areaFloor" class="form-label">
+                {{ 'AREAS.FLOOR_LABEL' | translate }} <span class="required">*</span>
+              </label>
+              <select id="areaFloor" formControlName="floor" class="form-select">
+                @for (f of availableFloors; track f) {
+                  <option [value]="f">{{ getFloorKey(f) | translate }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <!-- Descripción -->
+          <div class="form-group">
+            <label for="areaDesc" class="form-label">
+              {{ 'AREAS.DESC_LABEL' | translate }}
+            </label>
+            <textarea
+              id="areaDesc"
+              formControlName="description"
+              rows="2"
+              class="form-textarea"
+              [placeholder]="'AREAS.DESC_PH' | translate"
+            ></textarea>
+          </div>
+
+          <!-- US-32 / TS-19: Shared critical alert recipients with polished chip input -->
+          <div class="form-group">
+            <div class="label-with-count">
+              <label for="notificationRecipients" class="form-label">
+                {{ 'AREAS.RECIPIENTS_LABEL' | translate }}
+              </label>
+              @if (recipientChips().length > 0) {
+                <span class="recipients-count-pill">{{ recipientChips().length }}</span>
+              }
+            </div>
+
+            <div
+              class="email-chips-input-box"
+              [class.input-error]="form.controls.notificationRecipients.hasError('invalidRecipients')">
+              @if (recipientChips().length > 0) {
+                <div class="email-chips-list">
+                  @for (email of recipientChips(); track email) {
+                    <span class="email-chip" [class.email-chip-invalid]="!isEmailValid(email)">
+                      <mat-icon class="chip-mail-icon">{{ isEmailValid(email) ? 'mail_outline' : 'error_outline' }}</mat-icon>
+                      <span class="chip-text">{{ email }}</span>
+                      <button
+                        type="button"
+                        class="chip-remove-btn"
+                        (click)="removeRecipientChip(email)"
+                        [attr.aria-label]="'COMMON.DELETE' | translate">
+                        <mat-icon>close</mat-icon>
+                      </button>
+                    </span>
+                  }
+                </div>
+              }
+
+              <div class="email-draft-row">
+                <input
+                  id="notificationRecipients"
+                  type="text"
+                  class="email-draft-input"
+                  [value]="recipientDraft()"
+                  (input)="onRecipientDraftChange($any($event.target).value)"
+                  (keydown)="onRecipientKeydown($event)"
+                  (blur)="addRecipientFromDraft()"
+                  [placeholder]="'AREAS.RECIPIENTS_PLACEHOLDER' | translate"
+                />
+                <button
+                  type="button"
+                  class="btn-add-chip"
+                  (click)="addRecipientFromDraft()"
+                  [disabled]="!recipientDraft().trim()">
+                  <mat-icon>add</mat-icon>
+                </button>
+              </div>
+            </div>
+
+            <div class="recipients-hint-box">
+              <mat-icon class="hint-icon">info_outline</mat-icon>
+              <span>{{ 'AREAS.RECIPIENTS_HINT' | translate }}</span>
+            </div>
+
+            @if (form.controls.notificationRecipients.hasError('invalidRecipients')) {
+              <span class="field-error" role="alert">
+                {{ 'AREAS.RECIPIENTS_INVALID' | translate }}
+              </span>
             }
-          </select>
-        </div>
+          </div>
 
-        <!-- Descripción -->
-        <div class="form-group">
-          <label for="areaDesc" class="form-label">
-            {{ 'AREAS.DESC_LABEL' | translate }}
-          </label>
-          <textarea
-            id="areaDesc"
-            formControlName="description"
-            rows="2"
-            class="form-textarea"
-            [placeholder]="'AREAS.DESC_PH' | translate"
-          ></textarea>
-        </div>
-
-        <!-- US-32 / TS-19: Shared critical alert recipients -->
-        <div class="form-group">
-          <label for="notificationRecipients" class="form-label">
-            {{ 'AREAS.RECIPIENTS_LABEL' | translate }}
-          </label>
-
-          <textarea
-            id="notificationRecipients"
-            formControlName="notificationRecipients"
-            rows="3"
-            class="form-textarea"
-            [placeholder]="'AREAS.RECIPIENTS_PLACEHOLDER' | translate"
-          ></textarea>
-
-          <p>
-            {{ 'AREAS.RECIPIENTS_HINT' | translate }}
-          </p>
-
-          @if (form.controls.notificationRecipients.hasError('invalidRecipients')) {
-            <span class="field-error" role="alert">
-              {{ 'AREAS.RECIPIENTS_INVALID' | translate }}
-            </span>
-          }
-        </div>
-
-        <!-- Selector de Ícono -->
-        <div class="form-group">
-          <label class="form-label">{{ 'AREAS.ICON_LABEL' | translate }}</label>
-          <div class="icon-selector-grid">
-            @for (ic of availableIcons; track ic) {
-              <button
-                type="button"
-                class="icon-option-btn"
-                [class.selected]="form.controls.icon.value === ic"
-                (click)="form.controls.icon.setValue(ic)">
-                <mat-icon>{{ ic }}</mat-icon>
-              </button>
-            }
+          <!-- Selector de Ícono -->
+          <div class="form-group">
+            <label class="form-label">{{ 'AREAS.ICON_LABEL' | translate }}</label>
+            <div class="icon-selector-grid">
+              @for (ic of availableIcons; track ic) {
+                <button
+                  type="button"
+                  class="icon-option-btn"
+                  [class.selected]="form.controls.icon.value === ic"
+                  [attr.aria-pressed]="form.controls.icon.value === ic"
+                  (click)="form.controls.icon.setValue(ic)">
+                  <mat-icon>{{ ic }}</mat-icon>
+                </button>
+              }
+            </div>
           </div>
         </div>
 
-        <footer class="modal-footer">
+        <footer class="modal-footer sticky-footer">
           <button type="button" class="btn-secondary" (click)="closeModal()" [disabled]="isSubmitting()">
             {{ 'COMMON.CANCEL' | translate }}
           </button>

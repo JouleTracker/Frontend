@@ -1,7 +1,184 @@
-<div class="chart-wrapper">
-  <canvas baseChart
-    [data]="barChartData"
-    [options]="barChartOptions"
-    [type]="barChartType">
-  </canvas>
+<div class="comparison-shell">
+  <!-- Controls Bar: Mode Toggle + Area A vs Area B Selectors -->
+  <div class="compare-controls-bar">
+    @if (canCompareTwo) {
+      <div class="mode-toggle" role="tablist" [attr.aria-label]="'AREAS.COMPARE_MODE_ARIA' | translate">
+        <button
+          type="button"
+          class="mode-btn"
+          [class.active]="viewMode === 'headToHead'"
+          (click)="setViewMode('headToHead')">
+          <mat-icon>compare_arrows</mat-icon>
+          <span>{{ 'AREAS.COMPARE_MODE_AB' | translate }}</span>
+        </button>
+        <button
+          type="button"
+          class="mode-btn"
+          [class.active]="viewMode === 'all'"
+          (click)="setViewMode('all')">
+          <mat-icon>bar_chart</mat-icon>
+          <span>{{ 'AREAS.COMPARE_MODE_ALL' | translate }}</span>
+        </button>
+      </div>
+    }
+
+    @if (viewMode === 'headToHead' && canCompareTwo) {
+      <div class="ab-selectors">
+        <label class="selector-group area-a-group">
+          <span class="dot dot-a" aria-hidden="true"></span>
+          <span class="selector-caption">{{ 'AREAS.AREA_A' | translate }}</span>
+          <select
+            class="area-select"
+            [attr.aria-label]="'AREAS.AREA_A' | translate"
+            [ngModel]="selectedAreaAId"
+            (ngModelChange)="onSelectAreaA($event)">
+            @for (item of items; track item.area.id) {
+              <option [ngValue]="item.area.id">{{ item.area.name }}</option>
+            }
+          </select>
+        </label>
+
+        <button
+          type="button"
+          class="btn-swap"
+          (click)="swapAreas()"
+          [attr.title]="'AREAS.SWAP_AREAS' | translate"
+          [attr.aria-label]="'AREAS.SWAP_AREAS' | translate">
+          <mat-icon>swap_horiz</mat-icon>
+        </button>
+
+        <label class="selector-group area-b-group">
+          <span class="dot dot-b" aria-hidden="true"></span>
+          <span class="selector-caption">{{ 'AREAS.AREA_B' | translate }}</span>
+          <select
+            class="area-select"
+            [attr.aria-label]="'AREAS.AREA_B' | translate"
+            [ngModel]="selectedAreaBId"
+            (ngModelChange)="onSelectAreaB($event)">
+            @for (item of items; track item.area.id) {
+              <option [ngValue]="item.area.id">{{ item.area.name }}</option>
+            }
+          </select>
+        </label>
+      </div>
+    }
+  </div>
+
+  <!-- Quick-pick Area Chips -->
+  @if (viewMode === 'headToHead' && items.length > 2) {
+    <div class="area-chips-row">
+      <span class="chips-label">{{ 'AREAS.QUICK_SELECT' | translate }}</span>
+      @for (item of items; track item.area.id) {
+        <button
+          type="button"
+          class="area-chip"
+          [class.chip-a]="item.area.id === selectedAreaAId"
+          [class.chip-b]="item.area.id === selectedAreaBId"
+          (click)="quickPickChip(item.area.id)">
+          <mat-icon>{{ item.area.icon }}</mat-icon>
+          <span>{{ item.area.name }}</span>
+          @if (item.area.id === selectedAreaAId) {
+            <span class="chip-tag">A</span>
+          } @else if (item.area.id === selectedAreaBId) {
+            <span class="chip-tag">B</span>
+          }
+        </button>
+      }
+    </div>
+  }
+
+  <!-- Side-by-Side Comparison Summary Cards -->
+  @if (viewMode === 'headToHead' && areaA && areaB) {
+    <div class="ab-cards-grid">
+      <div class="ab-card ab-card-a">
+        <div class="ab-card-header">
+          <div class="ab-icon ab-icon-a">
+            <mat-icon>{{ areaA.area.icon }}</mat-icon>
+          </div>
+          <div class="ab-title-wrap">
+            <span class="ab-badge badge-a">{{ 'AREAS.AREA_A' | translate }}</span>
+            <h3 class="ab-name">{{ areaA.area.name }}</h3>
+          </div>
+        </div>
+        <div class="ab-metrics-row">
+          <div class="ab-stat">
+            <span class="ab-stat-label">{{ 'AREAS.METRIC_KWH' | translate }}</span>
+            <strong class="ab-stat-val">{{ areaA.todayKwh | number:'1.2-2' }} kWh</strong>
+          </div>
+          <div class="ab-stat">
+            <span class="ab-stat-label">{{ 'AREAS.METRIC_COST' | translate }}</span>
+            <strong class="ab-stat-val">S/ {{ areaA.todayCostSoles | number:'1.2-2' }}</strong>
+          </div>
+          <div class="ab-stat">
+            <span class="ab-stat-label">{{ 'AREAS.METRIC_DEVICES' | translate }}</span>
+            <strong class="ab-stat-val">{{ areaA.onlineDeviceCount }}/{{ areaA.deviceCount }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="ab-card ab-card-b">
+        <div class="ab-card-header">
+          <div class="ab-icon ab-icon-b">
+            <mat-icon>{{ areaB.area.icon }}</mat-icon>
+          </div>
+          <div class="ab-title-wrap">
+            <span class="ab-badge badge-b">{{ 'AREAS.AREA_B' | translate }}</span>
+            <h3 class="ab-name">{{ areaB.area.name }}</h3>
+          </div>
+        </div>
+        <div class="ab-metrics-row">
+          <div class="ab-stat">
+            <span class="ab-stat-label">{{ 'AREAS.METRIC_KWH' | translate }}</span>
+            <strong class="ab-stat-val">{{ areaB.todayKwh | number:'1.2-2' }} kWh</strong>
+          </div>
+          <div class="ab-stat">
+            <span class="ab-stat-label">{{ 'AREAS.METRIC_COST' | translate }}</span>
+            <strong class="ab-stat-val">S/ {{ areaB.todayCostSoles | number:'1.2-2' }}</strong>
+          </div>
+          <div class="ab-stat">
+            <span class="ab-stat-label">{{ 'AREAS.METRIC_DEVICES' | translate }}</span>
+            <strong class="ab-stat-val">{{ areaB.onlineDeviceCount }}/{{ areaB.deviceCount }}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    @if (comparisonInsight; as insight) {
+      <div class="comparison-insight">
+        <mat-icon>insights</mat-icon>
+        @if (insight.isEqual) {
+          <span>{{ 'AREAS.COMPARE_EQUAL' | translate:{ a: insight.leaderName, b: insight.otherName } }}</span>
+        } @else if (insight.diffPct !== null) {
+          <span>
+            {{ 'AREAS.COMPARE_INSIGHT_PCT' | translate:{
+              leader: insight.leaderName,
+              other: insight.otherName,
+              pct: insight.diffPct,
+              kwh: (insight.diffKwh | number:'1.2-2'),
+              cost: (insight.diffCost | number:'1.2-2')
+            } }}
+          </span>
+        } @else {
+          <span>
+            {{ 'AREAS.COMPARE_INSIGHT_ABS' | translate:{
+              leader: insight.leaderName,
+              other: insight.otherName,
+              kwh: (insight.diffKwh | number:'1.2-2'),
+              cost: (insight.diffCost | number:'1.2-2')
+            } }}
+          </span>
+        }
+      </div>
+    }
+  }
+
+  <!-- Chart Canvas -->
+  <div class="chart-wrapper">
+    <canvas
+      baseChart
+      [data]="barChartData"
+      [options]="barChartOptions"
+      [type]="barChartType">
+    </canvas>
+  </div>
 </div>
