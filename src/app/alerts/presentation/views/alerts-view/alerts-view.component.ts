@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { Alert, AlertSeverity, AlertStatus } from '../../../domain/model/alert.entity';
 import { AlertsStore } from '../../../application/alerts.store';
 import { TranslatePipe } from '@ngx-translate/core';
+import { AlertDatePipe, AlertTextPipe } from '../../pipes/alert-localize.pipe';
 
 @Component({
   selector: 'app-alerts-view',
@@ -17,6 +18,8 @@ import { TranslatePipe } from '@ngx-translate/core';
     RouterModule,
     MatIconModule,
     TranslatePipe,
+    AlertTextPipe,
+    AlertDatePipe,
     MonthlyConsumptionThresholdComponent
   ],
   templateUrl: './alerts-view.component.html',

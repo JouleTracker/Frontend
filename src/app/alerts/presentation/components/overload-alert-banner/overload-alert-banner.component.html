@@ -7,13 +7,13 @@
       <div class="banner-copy">
         <div class="banner-title-row">
           <span class="critical-pill">{{ 'ALERTS.OVERLOAD_PILL' | translate }}</span>
-          <strong class="banner-title">{{ primary.title }}</strong>
+          <strong class="banner-title">{{ primary | alertText:'title' }}</strong>
           @if (store.criticalOverloadAlerts().length > 1) {
             <span class="extra-count">{{ 'ALERTS.OVERLOAD_EXTRA' | translate:{ count: store.criticalOverloadAlerts().length - 1 } }}</span>
           }
         </div>
         <p class="banner-desc">
-          {{ primary.dynamicMessage }} — {{ 'ALERTS.OVERLOAD_ACTION_HINT' | translate }}
+          {{ primary | alertText:'message' }} — {{ 'ALERTS.OVERLOAD_ACTION_HINT' | translate }}
         </p>
       </div>
     </div>
@@ -45,7 +45,7 @@
         </div>
         <div>
           <span class="modal-kicker">{{ 'ALERTS.MODAL_KICKER' | translate }}</span>
-          <h2 id="overload-modal-title" class="modal-title">{{ modalAlert.title }}</h2>
+          <h2 id="overload-modal-title" class="modal-title">{{ modalAlert | alertText:'title' }}</h2>
         </div>
         <button type="button" class="modal-close-btn" [attr.aria-label]="'ALERTS.MODAL_CLOSE_ARIA' | translate" (click)="closeModal()">
           <mat-icon>close</mat-icon>
@@ -53,16 +53,16 @@
       </div>
 
       <div class="modal-body">
-        <p class="modal-alert-message">{{ modalAlert.dynamicMessage }}</p>
+        <p class="modal-alert-message">{{ modalAlert | alertText:'message' }}</p>
 
         <div class="modal-details-grid">
           <div class="detail-box">
             <span class="detail-label">{{ 'ALERTS.LABEL_DEVICE_SENSOR' | translate }}</span>
-            <strong class="detail-value">{{ modalAlert.deviceName }}</strong>
+            <strong class="detail-value">{{ modalAlert | alertText:'device' }}</strong>
           </div>
           <div class="detail-box">
             <span class="detail-label">{{ 'ALERTS.LABEL_LOCATION' | translate }}</span>
-            <strong class="detail-value">{{ modalAlert.location }}</strong>
+            <strong class="detail-value">{{ modalAlert | alertText:'location' }}</strong>
           </div>
           <div class="detail-box">
             <span class="detail-label">{{ 'ALERTS.LABEL_CURRENT_POWER' | translate }}</span>
@@ -70,7 +70,7 @@
           </div>
           <div class="detail-box">
             <span class="detail-label">{{ 'ALERTS.LABEL_DETECTED_AT' | translate }}</span>
-            <strong class="detail-value">{{ modalAlert.timestamp }}</strong>
+            <strong class="detail-value">{{ modalAlert.timestamp | alertDate:modalAlert.timeAgo }}</strong>
           </div>
         </div>
 
