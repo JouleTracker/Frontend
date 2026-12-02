@@ -11,7 +11,21 @@ interface FieldErrorItem {
  * (supports `errors` map, `errors` array, `fieldErrors`, and `violations`).
  */
 function extractValidationDetails(body: Record<string, unknown>): string | null {
-  const candidates = [body['errors'], body['fieldErrors'], body['violations']];
+  const nestedProps =
+    body['properties'] && typeof body['properties'] === 'object' && !Array.isArray(body['properties'])
+      ? (body['properties'] as Record<string, unknown>)
+      : null;
+
+  const candidates = [
+    body['invalidParams'],
+    body['errors'],
+    body['fieldErrors'],
+    body['violations'],
+    nestedProps?.['invalidParams'],
+    nestedProps?.['errors'],
+    nestedProps?.['fieldErrors'],
+    nestedProps?.['violations']
+  ];
 
   for (const candidate of candidates) {
     if (!candidate) continue;
@@ -55,7 +69,12 @@ function extractValidationDetails(body: Record<string, unknown>): string | null 
     }
   }
 
-  return null;
+  const rawDetails =
+    (typeof body['details'] === 'string' && body['details'].trim()) ||
+    (typeof nestedProps?.['details'] === 'string' && nestedProps['details'].trim()) ||
+    '';
+
+  return rawDetails || null;
 }
 
 /**
@@ -85,7 +104,9 @@ export function extractHttpErrorMessage(
 
       const isGenericDetail =
         !detail ||
-        /^(invalid request content\.?|validation failed\.?|bad request\.?)$/i.test(detail);
+        /^(invalid request content\.?|validation failed\.?|bad request\.?|error de validaci[oó]n\.?)$/i.test(
+          detail
+        );
 
       if (validationDetails) {
         return isGenericDetail ? validationDetails : `${detail}: ${validationDetails}`;
