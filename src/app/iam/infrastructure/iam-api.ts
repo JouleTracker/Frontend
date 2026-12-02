@@ -22,11 +22,11 @@ export interface MessageResponse {
 
 export interface SubscriptionResource {
   userId: number;
-  plan: SubscriptionPlan;
-  planCode: string;
+  plan: SubscriptionPlan | string | null;
+  planCode?: string | null;
   status: string;
-  currentPeriodStart?: string;
-  currentPeriodEnd?: string;
+  currentPeriodStart?: string | null;
+  currentPeriodEnd?: string | null;
 }
 
 export interface CheckoutSessionResponse {
@@ -343,6 +343,23 @@ export class IamApi {
           )
         )
       );
+  }
+
+  /**
+   * Cancels the authenticated user's active subscription plan (`POST /api/v1/subscriptions/cancel`).
+   */
+  cancelSubscription(): Observable<SubscriptionResource> {
+    const url = `${this.baseUrl}${environment.subscriptionsEndpointPath}/cancel`;
+    return this.http.post<SubscriptionResource>(url, {}).pipe(
+      catchError((err) =>
+        throwError(
+          () =>
+            new Error(
+              extractHttpErrorMessage(err, 'Unable to cancel your subscription plan.')
+            )
+        )
+      )
+    );
   }
 
   updateUserPlan(userId: number, plan: SubscriptionPlan, email?: string): Observable<Partial<User>> {
