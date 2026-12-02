@@ -55,17 +55,33 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
-.alert-item.warning {
-  background-color: #fee2e2;
-  border-left: 4px solid #ef4444;
+.alert-item.critical,
+.alert-item.error {
+  background-color: #fef2f2;
+  border-left: 4px solid #b91c1c;
 }
 
-.alert-item.warning .alert-title {
+.alert-item.critical .alert-title,
+.alert-item.error .alert-title {
+  color: #991b1b;
+}
+
+.alert-item.critical .alert-icon,
+.alert-item.error .alert-icon {
   color: #b91c1c;
 }
 
+.alert-item.warning {
+  background-color: #fffbeb;
+  border-left: 4px solid #f59e0b;
+}
+
+.alert-item.warning .alert-title {
+  color: #b45309;
+}
+
 .alert-item.warning .alert-icon {
-  color: #dc2626;
+  color: #d97706;
 }
 
 .alert-item.info {

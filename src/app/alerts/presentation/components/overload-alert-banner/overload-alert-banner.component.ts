@@ -5,11 +5,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AlertsStore } from '../../../application/alerts.store';
 import { Alert } from '../../../domain/model/alert.entity';
+import { AlertDatePipe, AlertTextPipe } from '../../pipes/alert-localize.pipe';
 
 @Component({
   selector: 'app-overload-alert-banner',
   standalone: true,
-  imports: [CommonModule, MatIconModule, TranslatePipe],
+  imports: [CommonModule, MatIconModule, TranslatePipe, AlertTextPipe, AlertDatePipe],
   templateUrl: './overload-alert-banner.component.html',
   styleUrl: './overload-alert-banner.component.css'
 })

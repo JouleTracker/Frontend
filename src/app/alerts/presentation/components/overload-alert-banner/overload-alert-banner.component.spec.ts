@@ -59,4 +59,27 @@ describe('OverloadAlertBannerComponent', () => {
     expect(markedIds).toEqual([99]);
     expect(fixture.componentInstance.modalOpen()).toBe(false);
   });
+
+  it('should format ISO timestamps cleanly in the detail modal and translate titles dynamically', () => {
+    const isoAlert = new Alert({
+      id: 100,
+      title: 'Daily limit exceeded (critical): Aire Acondicionado Local',
+      message: 'Device Aire Acondicionado Local consumed 11.20 kWh today, exceeding its daily limit of 8.00 kWh.',
+      severity: 'CRITICAL',
+      read: false,
+      currentPowerKw: 2.1,
+      timestamp: '2026-12-01T21:10:29.815155'
+    });
+
+    const fixture = TestBed.createComponent(OverloadAlertBannerComponent);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.componentInstance.openModal(isoAlert);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).not.toContain('2026-12-01T21:10:29.815155');
+    expect(compiled.textContent).toContain('01/12/2026, 21:10');
+    expect(compiled.textContent).toContain('Límite diario superado (crítico): Aire Acondicionado Local');
+  });
 });

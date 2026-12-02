@@ -19,8 +19,11 @@ describe('RecommendationsViewComponent', () => {
           useValue: {
             loadAll: () => {},
             setCategory: () => {},
+            setImpact: () => {},
             setSort: () => {},
+            toggleCompleted: () => {},
             selectedCategory: signal('Todas'),
+            selectedImpact: signal<'all' | 'high' | 'medium' | 'low'>('all'),
             availableCategories: signal(['Todas']),
             filteredRecommendations: signal([]),
             metrics: signal({

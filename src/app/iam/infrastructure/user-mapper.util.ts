@@ -20,7 +20,7 @@ export interface BackendUserResource {
   verified?: boolean;
   status?: string;
   banned?: boolean;
-  plan?: SubscriptionPlan;
+  plan?: SubscriptionPlan | string | null;
   phone?: string;
   home?: UserHome;
   business?: UserBusiness;
@@ -59,11 +59,22 @@ export function resolveUserStatus(
 
 export interface LocalUserPreferences {
   role?: UserRole | string;
-  plan?: SubscriptionPlan;
+  plan?: SubscriptionPlan | null;
   phone?: string;
   home?: UserHome;
   business?: UserBusiness;
   notifications?: UserNotifications;
+}
+
+export function normalizeSubscriptionPlan(
+  rawPlan?: SubscriptionPlan | string | null
+): SubscriptionPlan | null {
+  if (!rawPlan || typeof rawPlan !== 'string') return null;
+  const normalized = rawPlan.trim().toLowerCase();
+  if (normalized === 'starter' || normalized === 'plus' || normalized === 'pro') {
+    return normalized;
+  }
+  return null;
 }
 
 const PREFS_STORAGE_KEY = 'jouletracker_user_prefs';
@@ -155,6 +166,13 @@ export function mapBackendUserToEntity(
       : split.lastName || existingSession?.lastName || '';
   const status = resolveUserStatus(resource.status, resource.banned, existingSession?.status);
 
+  const resolvedPlan: SubscriptionPlan | null =
+    resource.plan !== undefined
+      ? normalizeSubscriptionPlan(resource.plan)
+      : prefs.plan !== undefined
+        ? normalizeSubscriptionPlan(prefs.plan)
+        : normalizeSubscriptionPlan(existingSession?.plan);
+
   return {
     id: resource.id,
     name: fullName,
@@ -170,7 +188,7 @@ export function mapBackendUserToEntity(
     verified: resource.emailVerified ?? resource.verified ?? existingSession?.verified,
     status,
     banned: status === 'BANNED' || status === 'SUSPENDED' || Boolean(resource.banned),
-    plan: resource.plan ?? prefs.plan ?? existingSession?.plan ?? 'pro',
+    plan: resolvedPlan,
     phone:
       resource.phone !== undefined
         ? (resource.phone ?? undefined)

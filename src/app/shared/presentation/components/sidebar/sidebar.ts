@@ -165,7 +165,13 @@ export class Sidebar {
   readonly user = computed(() => {
     const currentUser = this.iamStore.currentUser();
     const role = currentUser?.role;
-    let badge = (this.currentPlan() || 'pro').toUpperCase();
+    const activePlan = this.currentPlan();
+    const noPlanLabel = this.translate.instant('SIDEBAR.NO_PLAN');
+    let badge = activePlan
+      ? activePlan.toUpperCase()
+      : noPlanLabel && noPlanLabel !== 'SIDEBAR.NO_PLAN'
+        ? noPlanLabel
+        : 'SIN PLAN';
     if (role === 'admin') {
       badge = 'ADMIN';
     } else if (role === 'business') {
@@ -175,7 +181,7 @@ export class Sidebar {
       name: currentUser?.name || this.translate.instant('COMMON.USER'),
       email: currentUser?.email || 'no-email@jouletracker.com',
       role: role || 'homeowner',
-      plan: this.currentPlan(),
+      plan: activePlan,
       badge,
     };
   });
@@ -198,7 +204,7 @@ export class Sidebar {
   isLocked(minPlan?: SubscriptionPlan): boolean {
     if (!minPlan) return false;
     const plan = this.currentPlan();
-    if (minPlan === 'plus') return plan === 'starter';
+    if (minPlan === 'plus') return plan !== 'plus' && plan !== 'pro';
     if (minPlan === 'pro') return plan !== 'pro';
     return false;
   }

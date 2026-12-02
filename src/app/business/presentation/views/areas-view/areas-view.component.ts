@@ -38,6 +38,9 @@ export class AreasViewComponent {
   readonly showDeleteModal = signal<boolean>(false);
   readonly areaToDelete = signal<Area | null>(null);
 
+  readonly recipientChips = signal<string[]>([]);
+  readonly recipientDraft = signal<string>('');
+
   readonly availableIcons: string[] = [
     'storefront',
     'restaurant',
@@ -86,6 +89,8 @@ export class AreasViewComponent {
     this.isEditing.set(false);
     this.editingAreaId.set(null);
     this.formError.set(null);
+    this.recipientChips.set([]);
+    this.recipientDraft.set('');
     this.form.reset({
       name: '',
       floor: 'Piso 1',
@@ -100,6 +105,8 @@ export class AreasViewComponent {
     this.isEditing.set(true);
     this.editingAreaId.set(area.id);
     this.formError.set(null);
+    this.recipientChips.set([...area.notificationRecipients]);
+    this.recipientDraft.set('');
     this.form.patchValue({
       name: area.name,
       floor: area.floor,
@@ -110,6 +117,62 @@ export class AreasViewComponent {
     this.showModal.set(true);
   }
 
+  isEmailValid(email: string): boolean {
+    return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  }
+
+  onRecipientDraftChange(value: string): void {
+    if (/[,;\n]/.test(value)) {
+      this.commitRecipientsText(value);
+      this.recipientDraft.set('');
+      return;
+    }
+    this.recipientDraft.set(value);
+    this.syncRecipientsControl(value);
+  }
+
+  onRecipientKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' || event.key === ',' || event.key === ';') {
+      const draft = this.recipientDraft().trim();
+      if (draft) {
+        event.preventDefault();
+        this.addRecipientFromDraft();
+      } else if (event.key !== 'Enter') {
+        event.preventDefault();
+      }
+    } else if (event.key === 'Backspace' && !this.recipientDraft() && this.recipientChips().length > 0) {
+      const chips = this.recipientChips();
+      this.removeRecipientChip(chips[chips.length - 1]);
+    }
+  }
+
+  addRecipientFromDraft(): void {
+    const draft = this.recipientDraft().trim();
+    if (!draft) return;
+    this.commitRecipientsText(draft);
+    this.recipientDraft.set('');
+  }
+
+  removeRecipientChip(email: string): void {
+    this.recipientChips.update((list) => list.filter((e) => e !== email));
+    this.syncRecipientsControl(this.recipientDraft());
+  }
+
+  private commitRecipientsText(raw: string): void {
+    const parsed = parseNotificationRecipients(raw);
+    if (parsed.length === 0) return;
+    this.recipientChips.update((prev) => [...new Set([...prev, ...parsed])]);
+    this.syncRecipientsControl('');
+  }
+
+  private syncRecipientsControl(draft: string): void {
+    const combined = [...this.recipientChips(), ...parseNotificationRecipients(draft)];
+    const unique = [...new Set(combined)];
+    this.form.controls.notificationRecipients.setValue(unique.join(', '));
+    this.form.controls.notificationRecipients.markAsTouched();
+    this.form.controls.notificationRecipients.updateValueAndValidity();
+  }
+
   closeModal(): void {
     if (this.isSubmitting()) return;
     this.showModal.set(false);
@@ -118,6 +181,8 @@ export class AreasViewComponent {
   }
 
   saveArea(): void {
+    this.addRecipientFromDraft();
+
     if (this.form.invalid || this.isSubmitting()) {
       this.form.markAllAsTouched();
       return;

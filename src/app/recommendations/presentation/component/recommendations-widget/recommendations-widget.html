@@ -2,23 +2,35 @@
   <div class="widget-header">
     <div class="title-wrap">
       <mat-icon class="widget-icon">lightbulb_outline</mat-icon>
-      <h3>Recomendaciones</h3>
+      <h3>{{ 'RECOMMENDATIONS.TITLE' | translate }}</h3>
     </div>
-    <a routerLink="/recomendaciones" class="view-all-link">Ver todas</a>
+    <a routerLink="/recomendaciones" class="view-all-link">{{ 'RECOMMENDATIONS.VIEW_ALL' | translate }}</a>
   </div>
 
   <div class="widget-list">
-    @for (rec of store.filteredRecommendations().slice(0, 2); track rec.id) {
-      <div class="widget-item">
-        <div class="item-info">
-          <strong>{{ rec.title }}</strong>
+    @for (rec of displayedRecommendations(); track rec.id) {
+      <a routerLink="/recomendaciones" class="widget-item">
+        <div class="item-icon-circle">
+          <mat-icon>{{ rec.icon || 'bolt' }}</mat-icon>
+        </div>
+        <div class="item-content">
+          <div class="item-top-row">
+            <strong class="item-title">{{ rec.title }}</strong>
+            @if (rec.consumptionSharePct !== undefined && rec.consumptionSharePct > 0) {
+              <span class="share-pill">
+                {{ rec.deviceName ? rec.deviceName + ' · ' : '' }}{{ rec.consumptionSharePct | number:'1.1-1' }}%
+              </span>
+            }
+          </div>
+          <p class="item-desc">{{ rec.description }}</p>
           <span class="item-saving">
-            {{ rec.estimatedSavingKwh }} kWh · S/ {{ rec.estimatedSavingAmount.toFixed(2) }}
+            -{{ rec.estimatedSavingKwh | number:'1.1-1' }} kWh · S/ {{ rec.estimatedSavingAmount | number:'1.2-2' }} {{ 'RECOMMENDATIONS.PER_MONTH' | translate }}
           </span>
         </div>
-      </div>
+        <mat-icon class="chevron-icon">chevron_right</mat-icon>
+      </a>
     } @empty {
-      <p class="widget-empty">No hay recomendaciones recientes.</p>
+      <p class="widget-empty">{{ 'RECOMMENDATIONS.EMPTY_RECENT' | translate }}</p>
     }
   </div>
 </div>

@@ -97,24 +97,76 @@
         </div>
       </div>
 
+      <!-- Impact Filter Bar -->
+      <div class="impact-filter-row" role="group" [attr.aria-label]="'RECOMMENDATIONS.IMPACT_FILTER_ARIA' | translate">
+        <span class="impact-filter-label">{{ 'RECOMMENDATIONS.IMPACT_LABEL' | translate }}</span>
+        <div class="impact-chips">
+          @for (imp of impactOptions; track imp.value) {
+            <button
+              type="button"
+              class="impact-chip"
+              [class.active]="store.selectedImpact() === imp.value"
+              [class.impact-high]="imp.value === 'high'"
+              [class.impact-medium]="imp.value === 'medium'"
+              [class.impact-low]="imp.value === 'low'"
+              (click)="onSelectImpact(imp.value)"
+            >
+              {{ imp.label | translate }}
+            </button>
+          }
+        </div>
+      </div>
+
       <!-- Recommendations Cards Grid -->
       <section class="recommendations-grid">
         @for (rec of store.filteredRecommendations(); track rec.id) {
-          <article class="rec-card">
-            <div class="rec-image-box">
-              <mat-icon class="rec-icon">bolt</mat-icon>
+          <article class="rec-card" [class.rec-completed]="rec.completed">
+            <div class="rec-image-box" [ngClass]="'header-' + (rec.impact || 'medium')">
+              <span class="impact-badge" [ngClass]="'badge-' + (rec.impact || 'medium')">
+                {{ getImpactKey(rec.impact) | translate }}
+              </span>
+
+              @if (rec.consumptionSharePct !== undefined && rec.consumptionSharePct > 0) {
+                <span class="share-badge">
+                  {{ rec.consumptionSharePct | number:'1.1-1' }}% {{ 'RECOMMENDATIONS.OF_USAGE' | translate }}
+                </span>
+              }
+
+              <div class="rec-icon-circle">
+                <mat-icon class="rec-icon">{{ rec.icon || 'bolt' }}</mat-icon>
+              </div>
             </div>
 
             <div class="rec-body">
+              <div class="rec-meta-row">
+                <span class="category-chip">{{ getCategoryKey(rec.category) | translate }}</span>
+                @if (rec.deviceName) {
+                  <span class="device-chip" [attr.title]="rec.deviceName">{{ rec.deviceName }}</span>
+                }
+              </div>
+
               <h2 class="rec-card-title">{{ rec.title }}</h2>
               <p class="rec-card-desc">{{ rec.description }}</p>
 
               <div class="rec-pill">
-                <span class="pill-label">{{ getCategoryKey(rec.category) | translate }}</span>
+                <span class="pill-label">{{ 'RECOMMENDATIONS.ESTIMATED_SAVINGS_LABEL' | translate }}</span>
                 <span class="pill-amount">
-                  {{ rec.estimatedSavingKwh }} kWh · S/ {{ rec.estimatedSavingAmount.toFixed(2) }}
+                  {{ rec.estimatedSavingKwh | number:'1.1-1' }} kWh · S/ {{ rec.estimatedSavingAmount | number:'1.2-2' }}
+                </span>
+                <span class="pill-co2">
+                  ~{{ getCo2Avoided(rec.estimatedSavingKwh) | number:'1.1-1' }} kg CO₂ / {{ 'RECOMMENDATIONS.MONTH_SHORT' | translate }}
                 </span>
               </div>
+
+              <button
+                type="button"
+                class="btn-action"
+                [class.btn-applied]="rec.completed"
+                (click)="onToggleCompleted(rec.id)"
+              >
+                <mat-icon>{{ rec.completed ? 'check_circle' : 'task_alt' }}</mat-icon>
+                <span>{{ (rec.completed ? 'RECOMMENDATIONS.APPLIED_TIP' : 'RECOMMENDATIONS.APPLY_TIP') | translate }}</span>
+              </button>
             </div>
           </article>
         } @empty {

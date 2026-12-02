@@ -6,17 +6,37 @@
   height: 100%;
   display: flex;
   flex-direction: column;
+  box-sizing: border-box;
 }
 
 .chart-header {
   margin-bottom: 12px;
 }
 
+.header-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .chart-title {
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   font-weight: 700;
   color: #1e293b;
   margin: 0;
+}
+
+.peak-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #15803d;
+  background: #ecfdf5;
+  border: 1px solid #bbf7d0;
+  border-radius: 9999px;
+  padding: 2px 9px;
+  white-space: nowrap;
 }
 
 .realtime-header {
@@ -41,6 +61,21 @@
 .chart-container {
   position: relative;
   flex: 1;
-  min-height: 140px;
+  min-height: 170px;
   width: 100%;
+}
+
+.chart-empty {
+  flex: 1;
+  min-height: 170px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+.chart-empty p {
+  margin: 0;
 }

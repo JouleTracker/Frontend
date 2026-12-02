@@ -130,6 +130,8 @@ export class ConfigurationViewComponent {
   // Feedback banners and toast state
   readonly profileMessage = signal<string | null>(null);
   readonly profileError = signal<string | null>(null);
+  readonly planMessage = signal<string | null>(null);
+  readonly planError = signal<string | null>(null);
   readonly passwordMessage = signal<string | null>(null);
   readonly passwordError = signal<string | null>(null);
   readonly homeMessage = signal<string | null>(null);
@@ -142,6 +144,11 @@ export class ConfigurationViewComponent {
   readonly savingPassword = signal<boolean>(false);
   readonly savingHome = signal<boolean>(false);
   readonly savingBusiness = signal<boolean>(false);
+
+  // Subscription cancellation modal state
+  readonly showCancelPlanModal = signal<boolean>(false);
+  readonly cancellingPlan = signal<boolean>(false);
+  readonly cancelPlanError = signal<string | null>(null);
 
   // US-40 Account Deactivation modal state
   readonly showDeactivateModal = signal<boolean>(false);
@@ -602,6 +609,55 @@ export class ConfigurationViewComponent {
               'No se pudo desactivar tu cuenta en este momento. Inténtalo nuevamente.'
             )
         );
+      }
+    });
+  }
+
+  openCancelPlanModal(): void {
+    this.cancelPlanError.set(null);
+    this.planError.set(null);
+    this.showCancelPlanModal.set(true);
+  }
+
+  closeCancelPlanModal(): void {
+    if (this.cancellingPlan()) return;
+    this.showCancelPlanModal.set(false);
+    this.cancelPlanError.set(null);
+  }
+
+  /**
+   * Cancels the active subscription via `POST /api/v1/subscriptions/cancel`.
+   */
+  confirmCancelPlan(): void {
+    if (this.cancellingPlan()) return;
+
+    this.cancellingPlan.set(true);
+    this.cancelPlanError.set(null);
+    this.planMessage.set(null);
+    this.planError.set(null);
+
+    this.iamStore.cancelPlanSubscription().subscribe({
+      next: () => {
+        this.cancellingPlan.set(false);
+        this.showCancelPlanModal.set(false);
+        const msg = this.translateMessage(
+          'SETTINGS.CANCEL_PLAN_SUCCESS',
+          'Tu plan ha sido cancelado correctamente.'
+        );
+        this.planMessage.set(msg);
+        this.showToast('success', msg);
+      },
+      error: (err: Error) => {
+        this.cancellingPlan.set(false);
+        const msg =
+          err.message ||
+          this.translateMessage(
+            'SETTINGS.CANCEL_PLAN_ERROR',
+            'No se pudo cancelar tu plan en este momento. Inténtalo nuevamente.'
+          );
+        this.cancelPlanError.set(msg);
+        this.planError.set(msg);
+        this.showToast('error', msg);
       }
     });
   }

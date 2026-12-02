@@ -36,7 +36,8 @@
     "OPEN_MENU": "Open navigation menu",
     "CLOSE_MENU": "Close menu",
     "LANG_SWITCHER": "Language selector",
-    "MAIN_NAV": "Main navigation"
+    "MAIN_NAV": "Main navigation",
+    "NO_PLAN": "NO PLAN"
   },
   "COMMON": {
     "SEARCH": "Search...",
@@ -81,6 +82,7 @@
     "GREETING": "Hello, {{name}}!",
     "WELCOME_SUBTITLE": "Welcome to JouleTracker. Manage your energy and maximize your savings.",
     "CURRENT_PLAN_BADGE": "{{plan}} Plan Active",
+    "NO_PLAN_BADGE": "No active plan",
     "QUICK_CONSUMPTION": "View Consumption",
     "QUICK_RECOMMENDATIONS": "Recommendations",
     "QUICK_REPORTS": "Reports",
@@ -92,6 +94,7 @@
     "CURRENT_PLAN_RIBBON": "Your Current Plan",
     "MONTH": "/ month",
     "ACTIVE_PLAN_BTN": "✓ Active Plan",
+    "SELECT_PLAN_BTN": "Choose {{plan}}",
     "CHANGE_PLAN_BTN": "Switch to {{plan}}",
     "PRICING_FOOTER": "Reference prices in soles (S/), billed monthly. The 14-day free trial requires no credit card.",
     "QUICK_AREAS": "View Areas",
@@ -130,7 +133,9 @@
     "CHECKOUT_VERIFYING": "Verifying your payment with Stripe...",
     "CHECKOUT_SUCCESS": "Payment confirmed! Your {{plan}} plan is now active.",
     "CHECKOUT_CANCELLED": "Checkout was cancelled. No charges were made.",
-    "CHECKOUT_ERROR": "Unable to process Stripe Checkout right now. Please try again."
+    "CHECKOUT_ERROR": "Unable to process Stripe Checkout right now. Please try again.",
+    "CANCEL_PLAN_SUCCESS": "Your subscription plan has been cancelled successfully.",
+    "CANCEL_PLAN_ERROR": "Unable to cancel your subscription plan right now. Please try again."
   },
   "CONSUMPTION": {
     "TITLE": "Electricity Consumption",
@@ -147,6 +152,8 @@
     "KW": "kW",
     "KWH": "kWh",
     "HOURLY_TITLE": "Hourly consumption",
+    "HOURLY_PEAK_LABEL": "Peak",
+    "HOURLY_EMPTY": "No hourly consumption data recorded today yet.",
     "ENERGY_TITLE": "Energy consumption",
     "GRANULARITY_DAY": "Hourly consumption (today)",
     "GRANULARITY_WEEK": "Daily consumption (last 7 days)",
@@ -472,7 +479,11 @@
     "RECOMMENDED_ACTION_BODY": "Turn off or disconnect high-load devices from Devices to prevent thermal trips and lower peak demand.",
     "BTN_VIEW_ALL_ALERTS": "View all alerts",
     "BTN_MARK_ATTENDED": "Mark as resolved",
-    "BTN_GO_DEVICES": "Go to devices"
+    "BTN_GO_DEVICES": "Go to devices",
+    "SORT_RECENT": "Most recent",
+    "SORT_SEVERITY": "Severity",
+    "SORT_STATUS": "Active first",
+    "SEVERITY_CRITICAL_TAG": "CRITICAL"
   },
   "REPORTS": {
     "TITLE": "Reports",
@@ -549,7 +560,22 @@
     "DYN_VAMPIRE_DESC": "Draws {{watts}} W continuously in standby mode with no recorded activity. Unplugging or scheduling the smart plug would save S/ {{saving}} per month.",
     "DYN_THERMAL_TITLE": "Thermal adjustment on {{device}}",
     "DYN_THERMAL_DESC": "The unit operates at {{kw}} kW sustained. Raising the thermostat to 24°C reduces compressor load by 10% to 15% without losing comfort.",
-    "LOAD_ERROR": "Error loading recommendations."
+    "LOAD_ERROR": "Error loading recommendations.",
+    "CAT_SAVING": "Savings",
+    "CAT_MAINTENANCE": "Maintenance",
+    "CAT_GENERAL": "General",
+    "VIEW_ALL": "View all",
+    "EMPTY_RECENT": "No recent recommendations.",
+    "IMPACT_LABEL": "Impact:",
+    "IMPACT_FILTER_ARIA": "Filter recommendations by impact",
+    "IMPACT_ALL": "All",
+    "IMPACT_HIGH": "High impact",
+    "IMPACT_MEDIUM": "Medium impact",
+    "IMPACT_LOW": "Low impact",
+    "OF_USAGE": "of usage",
+    "ESTIMATED_SAVINGS_LABEL": "Estimated monthly savings",
+    "MONTH_SHORT": "mo",
+    "APPLIED_TIP": "Suggestion applied"
   },
   "SETTINGS": {
     "NOTIF_EMAIL": "Email",
@@ -585,7 +611,15 @@
     "MY_PLAN": "My Plan",
     "MY_PLAN_SUB": "View and manage your active subscription.",
     "CURRENT_PLAN": "Current plan:",
+    "NO_ACTIVE_PLAN": "No active plan",
     "MANAGE_PLAN": "Manage plan",
+    "CANCEL_PLAN_BTN": "Cancel plan",
+    "CANCELLING_PLAN": "Cancelling...",
+    "CANCEL_PLAN_MODAL_TITLE": "Confirm plan cancellation",
+    "CANCEL_PLAN_MODAL_BODY": "Are you sure you want to cancel your current subscription? Automatic renewal will stop and your plan will be updated accordingly.",
+    "CONFIRM_CANCEL_PLAN_BTN": "Yes, cancel plan",
+    "CANCEL_PLAN_SUCCESS": "Your subscription plan has been cancelled successfully.",
+    "CANCEL_PLAN_ERROR": "Unable to cancel your subscription plan right now. Please try again.",
     "CHANGE_PASSWORD": "Change password",
     "CHANGE_PASSWORD_SUB": "Keep your account protected with a strong password.",
     "CURRENT_PASSWORD": "Current password",
@@ -966,7 +1000,22 @@
     "FLOOR_3": "Floor 3",
     "FLOOR_BASEMENT": "Basement",
     "FLOOR_ROOF": "Rooftop",
-    "TOOLTIP_TODAY": "Today consumption"
+    "TOOLTIP_TODAY": "Today consumption",
+    "MODAL_SUBTITLE": "Define the physical zone, critical alert recipients, and representative icon.",
+    "COMPARE_MODE_ARIA": "Area comparison mode",
+    "COMPARE_MODE_AB": "Area A vs. Area B",
+    "COMPARE_MODE_ALL": "All areas",
+    "AREA_A": "Area A",
+    "AREA_B": "Area B",
+    "SWAP_AREAS": "Swap areas",
+    "QUICK_SELECT": "Quick select:",
+    "METRIC_KWH": "Consumption (kWh)",
+    "METRIC_COST": "Cost (S/)",
+    "METRIC_DEVICES": "Active devices",
+    "UNIT_DEVICES": "devices",
+    "COMPARE_EQUAL": "{{a}} and {{b}} show the same energy consumption today.",
+    "COMPARE_INSIGHT_PCT": "{{leader}} consumes {{pct}}% more (+{{kwh}} kWh · S/ {{cost}}) than {{other}} today.",
+    "COMPARE_INSIGHT_ABS": "{{leader}} exceeds {{other}} by {{kwh}} kWh (S/ {{cost}}) in consumption today."
   },
   "ROUTES": {
     "SIGN_IN": "JouleTracker - Sign In",

@@ -105,10 +105,33 @@
 
         <div class="plan-info">
           <span class="plan-label">{{ 'SETTINGS.CURRENT_PLAN_LABEL' | translate }}: </span>
-          <span class="plan-value">{{ currentPlan() | uppercase }}</span>
+          <span class="plan-value">
+            @if (currentPlan(); as activePlan) {
+              {{ activePlan | uppercase }}
+            } @else {
+              {{ 'SETTINGS.NO_ACTIVE_PLAN' | translate }}
+            }
+          </span>
         </div>
 
+        @if (planMessage()) {
+          <p class="form-message success" role="status">{{ planMessage() }}</p>
+        }
+        @if (planError()) {
+          <p class="form-message error" role="alert">{{ planError() }}</p>
+        }
+
         <div class="action-btn-row">
+          @if (iamStore.hasActivePlan()) {
+            <button
+              type="button"
+              class="btn-danger"
+              [disabled]="cancellingPlan()"
+              (click)="openCancelPlanModal()"
+            >
+              {{ 'SETTINGS.CANCEL_PLAN_BTN' | translate }}
+            </button>
+          }
           <button type="button" class="btn-primary" (click)="goToPlans()">
             {{ 'SETTINGS.MANAGE_PLAN' | translate }}
           </button>
@@ -540,6 +563,61 @@
       </section>
     </div>
   </main>
+
+  <!-- Subscription Cancellation Confirmation Modal -->
+  @if (showCancelPlanModal()) {
+    <div
+      class="modal-backdrop"
+      role="presentation"
+      (click)="closeCancelPlanModal()"
+    >
+      <div
+        class="modal-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cancel-plan-modal-title"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="modal-header">
+          <div class="icon-badge danger-badge">
+            <mat-icon>cancel</mat-icon>
+          </div>
+          <h3 id="cancel-plan-modal-title" class="modal-title">
+            {{ 'SETTINGS.CANCEL_PLAN_MODAL_TITLE' | translate }}
+          </h3>
+        </div>
+
+        <p class="modal-body">{{ 'SETTINGS.CANCEL_PLAN_MODAL_BODY' | translate }}</p>
+
+        @if (cancelPlanError()) {
+          <p class="form-message error" role="alert">{{ cancelPlanError() }}</p>
+        }
+
+        <div class="modal-actions">
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="cancellingPlan()"
+            (click)="closeCancelPlanModal()"
+          >
+            {{ 'COMMON.CANCEL' | translate }}
+          </button>
+          <button
+            type="button"
+            class="btn-danger"
+            [disabled]="cancellingPlan()"
+            (click)="confirmCancelPlan()"
+          >
+            {{
+              cancellingPlan()
+                ? ('SETTINGS.CANCELLING_PLAN' | translate)
+                : ('SETTINGS.CONFIRM_CANCEL_PLAN_BTN' | translate)
+            }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
 
   <!-- US-40 Account Deactivation Confirmation Modal -->
   @if (showDeactivateModal()) {

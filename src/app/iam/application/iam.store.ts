@@ -11,7 +11,10 @@ import {
 } from '../infrastructure/iam-api';
 import { SignInAssembler } from '../infrastructure/sign-in-assembler';
 import { SignUpAssembler } from '../infrastructure/sign-up-assembler';
-import { saveLocalUserPreferences } from '../infrastructure/user-mapper.util';
+import {
+  normalizeSubscriptionPlan,
+  saveLocalUserPreferences
+} from '../infrastructure/user-mapper.util';
 
 /**
  * Signal-based application store managing IAM authentication state, JWT session
@@ -62,32 +65,46 @@ export class IamStore {
   readonly currentUserId = computed(() => this._currentUser()?.id ?? null);
 
   // Subscription plans and feature entitlements
-  readonly currentPlan = computed<SubscriptionPlan>(() => this._currentUser()?.plan ?? 'pro');
+  readonly currentPlan = computed<SubscriptionPlan | null>(() =>
+    normalizeSubscriptionPlan(this._currentUser()?.plan)
+  );
+  private readonly _subscriptionStatus = signal<string | null>(null);
+  readonly subscriptionStatus = this._subscriptionStatus.asReadonly();
+  readonly isSubscriptionCancelled = computed(() => {
+    const status = this._subscriptionStatus()?.toUpperCase().trim();
+    return status === 'CANCELLED' || status === 'CANCELED';
+  });
+  readonly hasActivePlan = computed<boolean>(
+    () => this.currentPlan() !== null && !this.isSubscriptionCancelled()
+  );
 
-  readonly hasPlusAccess = computed(() => ['plus', 'pro'].includes(this.currentPlan()));
+  readonly hasPlusAccess = computed(() => {
+    const plan = this.currentPlan();
+    return plan === 'plus' || plan === 'pro';
+  });
   readonly hasProAccess = computed(() => this.currentPlan() === 'pro');
 
   readonly deviceLimit = computed(() => {
     const plan = this.currentPlan();
-    if (plan === 'starter') return 5;
+    if (plan === 'pro') return Infinity;
     if (plan === 'plus') return 15;
-    return Infinity;
+    return 5;
   });
 
   readonly sensorLimit = computed(() => {
     const plan = this.currentPlan();
-    if (plan === 'starter') return 0;
+    if (plan === 'pro') return Infinity;
     if (plan === 'plus') return 3;
-    return Infinity;
+    return 0;
   });
 
   readonly canAccessSensors = computed(() => this.sensorLimit() > 0);
 
   readonly historyDaysLimit = computed(() => {
     const plan = this.currentPlan();
-    if (plan === 'starter') return 7;
+    if (plan === 'pro') return Infinity;
     if (plan === 'plus') return 30;
-    return Infinity;
+    return 7;
   });
 
   constructor() {
@@ -115,7 +132,10 @@ export class IamStore {
               verified: freshUser.verified ?? session.verified,
               status: freshUser.status ?? session.status,
               banned: freshUser.banned ?? session.banned,
-              plan: freshUser.plan ?? session.plan ?? 'pro',
+              plan:
+                freshUser.plan !== undefined
+                  ? normalizeSubscriptionPlan(freshUser.plan)
+                  : normalizeSubscriptionPlan(session.plan),
               phone: freshUser.phone !== undefined ? freshUser.phone : session.phone,
               home: freshUser.home ?? session.home,
               business: freshUser.business ?? session.business,
@@ -180,12 +200,12 @@ export class IamStore {
   }
 
   /**
-   * Registers a new JouleTracker account and stores initial local preferences.
+   * Registers a new JouleTracker account without pre-assigning any subscription plan.
    */
   signUp(command: SignUpCommand): Observable<unknown> {
     saveLocalUserPreferences(command.email, {
       role: command.role || 'homeowner',
-      plan: command.plan || 'pro'
+      plan: command.plan ?? null
     });
     const request = SignUpAssembler.toRequestFromCommand(command);
     return this.iamApi.signUp(request);
@@ -219,6 +239,7 @@ export class IamStore {
 
   private clearSessionOnly(): void {
     this._currentUser.set(null);
+    this._subscriptionStatus.set(null);
     localStorage.removeItem(this.storageKey);
   }
 
@@ -235,7 +256,20 @@ export class IamStore {
   confirmPlanCheckout(sessionId: string): Observable<SubscriptionResource> {
     return this.iamApi.confirmCheckoutSession(sessionId).pipe(
       tap((subscription) => {
-        this.applySubscriptionPlan(subscription);
+        this.applySubscriptionPlan(subscription, { fromSync: false });
+      })
+    );
+  }
+
+  /**
+   * Cancels the authenticated user's active subscription via `POST /api/v1/subscriptions/cancel`
+   * and clears any active plan so the user returns to a "no active plan" state.
+   */
+  cancelPlanSubscription(): Observable<SubscriptionResource> {
+    return this.iamApi.cancelSubscription().pipe(
+      tap((subscription) => {
+        this._subscriptionStatus.set(subscription?.status || 'CANCELED');
+        this.setSessionPlan(null);
       })
     );
   }
@@ -243,23 +277,54 @@ export class IamStore {
   private syncSubscriptionFromBackend(): void {
     if (!this._currentUser()?.token) return;
     this.iamApi.getCurrentSubscription().subscribe({
-      next: (subscription) => this.applySubscriptionPlan(subscription),
+      next: (subscription) => this.applySubscriptionPlan(subscription, { fromSync: true }),
       error: () => {
         // Ignore silent subscription sync errors if backend billing endpoint is unavailable
       }
     });
   }
 
-  private applySubscriptionPlan(subscription: SubscriptionResource): void {
-    const normalizedPlan = subscription.plan?.toLowerCase() as SubscriptionPlan | undefined;
-    if (!normalizedPlan || !['starter', 'plus', 'pro'].includes(normalizedPlan)) {
+  private applySubscriptionPlan(
+    subscription: SubscriptionResource,
+    options: { fromSync?: boolean } = {}
+  ): void {
+    const normalizedStatus = subscription?.status?.toUpperCase().trim() ?? null;
+    if (normalizedStatus) {
+      this._subscriptionStatus.set(normalizedStatus);
+    }
+
+    const inactiveStatuses = new Set(['CANCELED', 'CANCELLED', 'NONE', 'INACTIVE', 'EXPIRED']);
+    if (normalizedStatus && inactiveStatuses.has(normalizedStatus)) {
+      this.setSessionPlan(null);
       return;
     }
+
+    const normalizedPlan = normalizeSubscriptionPlan(subscription?.plan ?? subscription?.planCode);
+
+    // Backend GET /subscriptions/me defaults to an unbilled STARTER placeholder (no billing cycle)
+    // when a newly registered user has not purchased a plan yet; treat it as no active plan.
+    const hasBillingPeriod = Boolean(
+      subscription?.currentPeriodStart || subscription?.currentPeriodEnd
+    );
+    if (
+      options.fromSync &&
+      normalizedPlan === 'starter' &&
+      !hasBillingPeriod &&
+      this._currentUser()?.plan !== 'starter'
+    ) {
+      this.setSessionPlan(null);
+      return;
+    }
+
+    this.setSessionPlan(normalizedPlan);
+  }
+
+  private setSessionPlan(plan: SubscriptionPlan | null): void {
     const current = this._currentUser();
     if (!current) return;
 
-    const updatedUser: User = { ...current, plan: normalizedPlan };
-    saveLocalUserPreferences(updatedUser.email, { plan: normalizedPlan });
+    const updatedUser: User = { ...current, plan };
+    saveLocalUserPreferences(updatedUser.email, { plan });
     this._currentUser.set(updatedUser);
     this.persistSession(updatedUser);
   }

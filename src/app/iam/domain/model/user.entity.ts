@@ -37,7 +37,7 @@ export interface User {
   verified?: boolean;
   status?: UserStatus;
   banned?: boolean;
-  plan?: SubscriptionPlan;
+  plan?: SubscriptionPlan | null;
   phone?: string;
   home?: UserHome;
   business?: UserBusiness;

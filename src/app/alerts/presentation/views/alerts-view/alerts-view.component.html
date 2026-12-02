@@ -59,9 +59,9 @@
             [attr.aria-label]="'ALERTS.COL_STATE' | translate"
             [ngModel]="store.selectedSort()"
             (ngModelChange)="onSortChange($event)">
-            <option value="recent">Recent</option>
-            <option value="severity">Severity</option>
-            <option value="status">Active first</option>
+            <option value="recent">{{ 'ALERTS.SORT_RECENT' | translate }}</option>
+            <option value="severity">{{ 'ALERTS.SORT_SEVERITY' | translate }}</option>
+            <option value="status">{{ 'ALERTS.SORT_STATUS' | translate }}</option>
           </select>
         </div>
         @if (store.activeCount() > 0) {
@@ -94,17 +94,21 @@
               <tr>
                 <td>
                   <div class="alert-cell">
-                    <mat-icon class="alert-severity-icon">{{ getSeverityIcon(alert.severity) }}</mat-icon>
-                    <div>
-                      <strong>{{ alert.title }}</strong>
-                      @if (alert.severity === 'critical') {
-                        <span class="severity-critical-tag">CRITICAL</span>
-                      }
-                      <span class="alert-message-text">{{ alert.description }}</span>
+                    <mat-icon class="alert-severity-icon" [ngClass]="'sev-' + alert.severity">{{ getSeverityIcon(alert.severity) }}</mat-icon>
+                    <div class="alert-cell-copy">
+                      <div class="alert-title-line">
+                        <strong>{{ alert | alertText:'title' }}</strong>
+                        @if (alert.severity === 'critical') {
+                          <span class="severity-critical-tag">{{ 'ALERTS.SEVERITY_CRITICAL_TAG' | translate }}</span>
+                        }
+                      </div>
+                      <span class="alert-message-text">{{ alert | alertText:'description' }}</span>
                     </div>
                   </div>
                 </td>
-                <td class="text-muted"><time>{{ alert.timeAgo }}</time></td>
+                <td class="text-muted">
+                  <time class="alert-date-primary">{{ alert.timestamp | alertDate:alert.timeAgo }}</time>
+                </td>
                 <td>
                   <span class="pill" [ngClass]="getPillClass(alert.status)">
                     {{ (alert.status === 'Activa' ? 'ALERTS.STATUS_ACTIVE' : 'ALERTS.STATUS_READ') | translate }}
