@@ -36,7 +36,8 @@
     "OPEN_MENU": "Abrir menú de navegación",
     "CLOSE_MENU": "Cerrar menú",
     "LANG_SWITCHER": "Selector de idioma",
-    "MAIN_NAV": "Navegación principal"
+    "MAIN_NAV": "Navegación principal",
+    "NO_PLAN": "SIN PLAN"
   },
   "COMMON": {
     "SEARCH": "Buscar...",
@@ -81,6 +82,7 @@
     "GREETING": "¡Hola, {{name}}!",
     "WELCOME_SUBTITLE": "Bienvenido a JouleTracker. Gestiona tu energía y maximiza tu ahorro.",
     "CURRENT_PLAN_BADGE": "Plan {{plan}} Activo",
+    "NO_PLAN_BADGE": "Sin plan activo",
     "QUICK_CONSUMPTION": "Ver Consumo",
     "QUICK_RECOMMENDATIONS": "Recomendaciones",
     "QUICK_REPORTS": "Reportes",
@@ -92,6 +94,7 @@
     "CURRENT_PLAN_RIBBON": "Tu Plan Actual",
     "MONTH": "/ mes",
     "ACTIVE_PLAN_BTN": "✓ Plan Activo",
+    "SELECT_PLAN_BTN": "Elegir {{plan}}",
     "CHANGE_PLAN_BTN": "Cambiar a {{plan}}",
     "PRICING_FOOTER": "Precios referenciales en soles (S/), facturación mensual. La prueba gratuita de 14 días no requiere tarjeta.",
     "QUICK_AREAS": "Ver Áreas",
@@ -130,7 +133,9 @@
     "CHECKOUT_VERIFYING": "Verificando tu pago con Stripe...",
     "CHECKOUT_SUCCESS": "¡Pago confirmado! Tu plan {{plan}} ya está activo.",
     "CHECKOUT_CANCELLED": "El pago fue cancelado. No se realizó ningún cargo.",
-    "CHECKOUT_ERROR": "No se pudo procesar el pago con Stripe en este momento. Inténtalo nuevamente."
+    "CHECKOUT_ERROR": "No se pudo procesar el pago con Stripe en este momento. Inténtalo nuevamente.",
+    "CANCEL_PLAN_SUCCESS": "Tu plan ha sido cancelado correctamente.",
+    "CANCEL_PLAN_ERROR": "No se pudo cancelar tu plan en este momento. Inténtalo nuevamente."
   },
   "CONSUMPTION": {
     "TITLE": "Consumo eléctrico",
@@ -606,7 +611,15 @@
     "MY_PLAN": "Mi plan",
     "MY_PLAN_SUB": "Consulta y administra tu suscripción activa.",
     "CURRENT_PLAN": "Plan actual:",
+    "NO_ACTIVE_PLAN": "Sin plan activo",
     "MANAGE_PLAN": "Gestionar plan",
+    "CANCEL_PLAN_BTN": "Cancelar plan",
+    "CANCELLING_PLAN": "Cancelando...",
+    "CANCEL_PLAN_MODAL_TITLE": "Confirmar cancelación de plan",
+    "CANCEL_PLAN_MODAL_BODY": "¿Estás seguro de que deseas cancelar tu suscripción actual? Se cancelará la renovación automática y tu plan se ajustará según las condiciones del servicio.",
+    "CONFIRM_CANCEL_PLAN_BTN": "Sí, cancelar plan",
+    "CANCEL_PLAN_SUCCESS": "Tu plan ha sido cancelado correctamente.",
+    "CANCEL_PLAN_ERROR": "No se pudo cancelar tu plan en este momento. Inténtalo nuevamente.",
     "CHANGE_PASSWORD": "Cambiar contraseña",
     "CHANGE_PASSWORD_SUB": "Mantén tu cuenta protegida con una contraseña segura.",
     "CURRENT_PASSWORD": "Contraseña actual",
