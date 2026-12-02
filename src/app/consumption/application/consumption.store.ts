@@ -6,6 +6,7 @@ import { DeviceDistribution } from '../domain/model/device-distribution.entity';
 import { ComparativeConsumption } from '../domain/model/comparative-consumption.entity';
 import { ConsumptionHistory } from '../domain/model/consumption-history.entity';
 import { MonthlyGoal } from '../domain/model/monthly-goal.entity';
+import { buildIntradayHourlyReading } from '../domain/model/intraday-profile.util';
 import { IamStore } from '../../iam/application/iam.store';
 import { DevicesStore } from '../../devices/application/devices.store';
 import { SensorsStore } from '../../iot/application/sensors.store';
@@ -30,7 +31,25 @@ export class ConsumptionStore {
   readonly energyReading = this.energyReadingSignal.asReadonly();
 
   private readonly hourlyReadingSignal = signal<EnergyReading | null>(null);
-  readonly hourlyReading = this.hourlyReadingSignal.asReadonly();
+
+  /** Lectura intradía: usa los datos horarios del backend o deriva una curva horaria desde los dispositivos activos */
+  readonly hourlyReading = computed<EnergyReading>(() => {
+    const period = this.selectedPeriodSignal();
+    const periodDivisor = period === 'dia' ? 1 : period === 'semana' ? 7 : period === 'mes' ? 30 : 365;
+    const summaryPeriodKwh = this.summary()?.periodConsumption ?? 0;
+    const fallbackDailyKwh =
+      summaryPeriodKwh > 0
+        ? Number((summaryPeriodKwh / periodDivisor).toFixed(2))
+        : Number((this.currentPower() * 8).toFixed(2));
+
+    return buildIntradayHourlyReading(
+      this.hourlyReadingSignal(),
+      this.devicesStore.devices(),
+      this.sensorsStore.sensors(),
+      this.deviceDistributions(),
+      fallbackDailyKwh
+    );
+  });
 
   private readonly deviceDistributionsSignal = signal<DeviceDistribution[]>([]);
   readonly deviceDistributions = this.deviceDistributionsSignal.asReadonly();

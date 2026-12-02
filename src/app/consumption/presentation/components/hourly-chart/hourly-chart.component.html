@@ -1,18 +1,33 @@
 <div class="chart-card">
   <div class="chart-header">
-    <h3 class="chart-title">{{ title || ('CONSUMPTION.HOURLY_TITLE' | translate) }}</h3>
-    <div *ngIf="showRealtimeHeader && realtimeKw !== undefined" class="realtime-header">
-      <span class="kw-val">{{ realtimeKw }} kW</span>
-      <span class="kw-sub">{{ 'CONSUMPTION.REAL_TIME' | translate }}</span>
+    <div class="header-top-row">
+      <h3 class="chart-title">{{ title || ('CONSUMPTION.HOURLY_TITLE' | translate) }}</h3>
+      @if (hasChartData && peakLabel && peakValue !== null) {
+        <span class="peak-badge">
+          {{ 'CONSUMPTION.HOURLY_PEAK_LABEL' | translate }}: {{ peakLabel }} · {{ peakValue | number:'1.2-2' }} {{ unitLabel }}
+        </span>
+      }
     </div>
+    @if (showRealtimeHeader && realtimeKw !== undefined) {
+      <div class="realtime-header">
+        <span class="kw-val">{{ realtimeKw }} kW</span>
+        <span class="kw-sub">{{ 'CONSUMPTION.REAL_TIME' | translate }}</span>
+      </div>
+    }
   </div>
 
-  <div class="chart-container">
-    <canvas
-      baseChart
-      [data]="lineChartData"
-      [options]="lineChartOptions"
-      [type]="lineChartType">
-    </canvas>
-  </div>
+  @if (hasChartData) {
+    <div class="chart-container">
+      <canvas
+        baseChart
+        [data]="lineChartData"
+        [options]="lineChartOptions"
+        [type]="lineChartType">
+      </canvas>
+    </div>
+  } @else {
+    <div class="chart-empty">
+      <p>{{ 'CONSUMPTION.HOURLY_EMPTY' | translate }}</p>
+    </div>
+  }
 </div>

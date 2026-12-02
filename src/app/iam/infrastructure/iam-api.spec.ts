@@ -254,7 +254,7 @@ describe('IamApi & Assemblers (Spring Boot Integration)', () => {
   });
 
   it('should GET current subscription from /subscriptions/me (TS-18 / US-46)', () => {
-    let activePlan = '';
+    let activePlan: string | null = null;
     api.getCurrentSubscription().subscribe((sub) => {
       activePlan = sub.plan;
     });
@@ -296,7 +296,7 @@ describe('IamApi & Assemblers (Spring Boot Integration)', () => {
   });
 
   it('should POST confirmCheckoutSession to /subscriptions/confirm (TS-18 / US-46)', () => {
-    let confirmedPlan = '';
+    let confirmedPlan: string | null = null;
     api.confirmCheckoutSession(' cs_test_123 ').subscribe((res) => {
       confirmedPlan = res.plan;
     });
@@ -314,5 +314,29 @@ describe('IamApi & Assemblers (Spring Boot Integration)', () => {
     });
 
     expect(confirmedPlan).toBe('pro');
+  });
+
+  it('should POST cancelSubscription to /subscriptions/cancel', () => {
+    let resultPlan: string | null = null;
+    let resultStatus = '';
+    api.cancelSubscription().subscribe((res) => {
+      resultPlan = res.plan;
+      resultStatus = res.status;
+    });
+
+    const req = httpMock.expectOne(
+      `${environment.apiBaseUrl}${environment.subscriptionsEndpointPath}/cancel`
+    );
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({});
+    req.flush({
+      userId: 7,
+      plan: 'starter',
+      planCode: 'STARTER',
+      status: 'CANCELLED'
+    });
+
+    expect(resultPlan).toBe('starter');
+    expect(resultStatus).toBe('CANCELLED');
   });
 });

@@ -35,6 +35,8 @@ export class HomeViewComponent implements OnInit {
   readonly verifyingCheckout = signal<boolean>(false);
   readonly checkoutMessage = signal<string | null>(null);
   readonly checkoutError = signal<string | null>(null);
+  readonly showCancelPlanModal = signal<boolean>(false);
+  readonly cancellingPlan = signal<boolean>(false);
 
   readonly plans: PricingPlan[] = [
     {
@@ -128,6 +130,44 @@ export class HomeViewComponent implements OnInit {
     });
   }
 
+  openCancelPlanModal(): void {
+    this.checkoutError.set(null);
+    this.showCancelPlanModal.set(true);
+  }
+
+  closeCancelPlanModal(): void {
+    if (this.cancellingPlan()) return;
+    this.showCancelPlanModal.set(false);
+  }
+
+  confirmCancelPlan(): void {
+    if (this.cancellingPlan()) return;
+
+    this.checkoutMessage.set(null);
+    this.checkoutError.set(null);
+    this.cancellingPlan.set(true);
+
+    this.iamStore.cancelPlanSubscription().subscribe({
+      next: () => {
+        this.cancellingPlan.set(false);
+        this.showCancelPlanModal.set(false);
+        this.checkoutMessage.set(
+          this.translate.instant('HOME.CANCEL_PLAN_SUCCESS') ||
+            'Tu plan ha sido cancelado correctamente.'
+        );
+      },
+      error: (err: Error) => {
+        this.cancellingPlan.set(false);
+        this.showCancelPlanModal.set(false);
+        this.checkoutError.set(
+          err.message ||
+            this.translate.instant('HOME.CANCEL_PLAN_ERROR') ||
+            'No se pudo cancelar tu plan en este momento. Inténtalo nuevamente.'
+        );
+      }
+    });
+  }
+
   private confirmCheckoutReturn(sessionId: string): void {
     this.verifyingCheckout.set(true);
     this.checkoutError.set(null);
@@ -135,7 +175,7 @@ export class HomeViewComponent implements OnInit {
     this.iamStore.confirmPlanCheckout(sessionId).subscribe({
       next: (sub) => {
         this.verifyingCheckout.set(false);
-        const planName = sub.plan.toUpperCase();
+        const planName = (sub.plan ?? sub.planCode ?? '').toUpperCase();
         this.checkoutMessage.set(
           this.translate.instant('HOME.CHECKOUT_SUCCESS', { plan: planName }) ||
             `Payment confirmed! Your ${planName} plan is now active.`

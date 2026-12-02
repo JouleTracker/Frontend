@@ -10,7 +10,7 @@
 
   @if (hasHistoryLimit()) {
     <p class="plan-note">
-      {{ 'REPORTS.PLAN_LIMIT' | translate:{ plan: (currentPlan() | uppercase), days: historyLimitDays() } }}
+      {{ 'REPORTS.PLAN_LIMIT' | translate:{ plan: ((currentPlan() || ('SETTINGS.NO_ACTIVE_PLAN' | translate)) | uppercase), days: historyLimitDays() } }}
       <a routerLink="/inicio">{{ 'COMMON.REQUIRED_PLAN' | translate }}</a>.
     </p>
   }

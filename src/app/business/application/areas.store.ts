@@ -43,8 +43,15 @@ export class AreasStore {
     const allSensors = this.sensorsStore.sensors();
 
     const areaIdsByDevice = new Map<number, Set<number>>();
+    const sensorsByAreaId = new Map<number, typeof allSensors>();
 
     for (const sensor of allSensors) {
+      if (sensor.businessAreaId !== null) {
+        const list = sensorsByAreaId.get(sensor.businessAreaId) ?? [];
+        list.push(sensor);
+        sensorsByAreaId.set(sensor.businessAreaId, list);
+      }
+
       if (
         sensor.assignedDeviceId === null ||
         sensor.businessAreaId === null
@@ -58,21 +65,60 @@ export class AreasStore {
       areaIdsByDevice.set(sensor.assignedDeviceId, areaIds);
     }
 
-    return areasList.map((area) => {
-      // US-32: Match devices using explicit sensor area identifiers.
-      const areaDevices = allDevices.filter(device => {
-        const areaIds = areaIdsByDevice.get(device.id);
+    const normalize = (value: string): string =>
+      (value || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
 
-        return areaIds?.size === 1 && areaIds.has(area.id);
+    const normalizedAreaNames = new Map<number, string>(
+      areasList.map((a) => [a.id, normalize(a.name)])
+    );
+
+    return areasList.map((area) => {
+      const targetName = normalizedAreaNames.get(area.id) ?? '';
+
+      // Priority 1 (US-32): Match devices using explicit sensor area identifiers.
+      // Priority 2: If a device has no sensor with an explicit businessAreaId, match via device.location.
+      const areaDevices = allDevices.filter((device) => {
+        const areaIds = areaIdsByDevice.get(device.id);
+        if (areaIds && areaIds.size > 0) {
+          return areaIds.size === 1 && areaIds.has(area.id);
+        }
+
+        const deviceLoc = normalize(device.location);
+        if (!deviceLoc || !targetName) return false;
+        if (deviceLoc === targetName) return true;
+
+        // Unambiguous partial match (e.g. "Cocina" <-> "Cocina Industrial") only if unique across areas
+        const matchingAreas = areasList.filter((a) => {
+          const aName = normalizedAreaNames.get(a.id) ?? '';
+          return aName.length >= 3 && (deviceLoc.includes(aName) || aName.includes(deviceLoc));
+        });
+        return matchingAreas.length === 1 && matchingAreas[0].id === area.id;
       });
 
-      const deviceCount = areaDevices.length;
-      const onlineDeviceCount = areaDevices.filter((d) => d.status === 'En línea').length;
+      const matchedDeviceIds = new Set(areaDevices.map((d) => d.id));
+      const extraAreaSensors = (sensorsByAreaId.get(area.id) ?? []).filter(
+        (s) => s.assignedDeviceId === null || !matchedDeviceIds.has(s.assignedDeviceId)
+      );
+
+      const deviceCount = areaDevices.length + extraAreaSensors.length;
+      const onlineDeviceCount =
+        areaDevices.filter((d) => d.status === 'En línea').length +
+        extraAreaSensors.filter((s) => s.status === 'En línea').length;
       const currentPowerKw = Number(
-        areaDevices.reduce((sum, d) => sum + (d.currentPowerKw || 0), 0).toFixed(2)
+        (
+          areaDevices.reduce((sum, d) => sum + (d.currentPowerKw || 0), 0) +
+          extraAreaSensors.reduce((sum, s) => sum + (s.currentPowerKw || 0), 0)
+        ).toFixed(2)
       );
       const todayKwh = Number(
-        areaDevices.reduce((sum, d) => sum + (d.todayKwh || 0), 0).toFixed(2)
+        (
+          areaDevices.reduce((sum, d) => sum + (d.todayKwh || 0), 0) +
+          extraAreaSensors.reduce((sum, s) => sum + (s.todayKwh || 0), 0)
+        ).toFixed(2)
       );
       const todayCostSoles = Number((todayKwh * ELECTRICITY_TARIFF_PER_KWH).toFixed(2));
 
