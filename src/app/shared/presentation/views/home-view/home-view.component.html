@@ -8,9 +8,15 @@
           <h1 class="welcome-title">
             {{ 'HOME.GREETING' | translate:{ name: (iamStore.currentUser()?.name || ('COMMON.USER' | translate)) } }} 👋
           </h1>
-          <span class="current-plan-badge">
-            {{ 'HOME.CURRENT_PLAN_BADGE' | translate:{ plan: (iamStore.currentPlan() | uppercase) } }}
-          </span>
+          @if (iamStore.currentPlan(); as activePlan) {
+            <span class="current-plan-badge">
+              {{ 'HOME.CURRENT_PLAN_BADGE' | translate:{ plan: (activePlan | uppercase) } }}
+            </span>
+          } @else {
+            <span class="current-plan-badge no-plan-badge">
+              {{ 'HOME.NO_PLAN_BADGE' | translate }}
+            </span>
+          }
         </div>
         <p class="welcome-subtitle">
           {{ 'HOME.WELCOME_SUBTITLE' | translate }}
@@ -119,17 +125,34 @@
               class="cta-btn"
               [class.btn-current]="isCurrentPlan(plan.id)"
               [class.cta-btn-primary]="!isCurrentPlan(plan.id)"
-              [disabled]="isCurrentPlan(plan.id) || processingPlan() !== null"
+              [disabled]="isCurrentPlan(plan.id) || processingPlan() !== null || cancellingPlan()"
               (click)="onSelectPlan(plan.id)"
             >
               @if (processingPlan() === plan.id) {
                 {{ 'HOME.CHECKOUT_REDIRECTING' | translate }}
               } @else if (isCurrentPlan(plan.id)) {
                 {{ 'HOME.ACTIVE_PLAN_BTN' | translate }}
+              } @else if (!iamStore.hasActivePlan()) {
+                {{ 'HOME.SELECT_PLAN_BTN' | translate:{ plan: plan.name } }}
               } @else {
                 {{ 'HOME.CHANGE_PLAN_BTN' | translate:{ plan: plan.name } }}
               }
             </button>
+
+            @if (isCurrentPlan(plan.id) && iamStore.hasActivePlan()) {
+              <button
+                type="button"
+                class="cancel-plan-btn"
+                [disabled]="cancellingPlan() || processingPlan() !== null"
+                (click)="openCancelPlanModal()"
+              >
+                {{
+                  cancellingPlan()
+                    ? ('SETTINGS.CANCELLING_PLAN' | translate)
+                    : ('SETTINGS.CANCEL_PLAN_BTN' | translate)
+                }}
+              </button>
+            }
           </article>
         }
       </div>
@@ -138,6 +161,45 @@
         <p>{{ 'HOME.PRICING_FOOTER' | translate }}</p>
       </footer>
     </section>
+
+    @if (showCancelPlanModal()) {
+      <div class="modal-backdrop" role="presentation" (click)="closeCancelPlanModal()">
+        <div
+          class="modal-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="home-cancel-plan-title"
+          (click)="$event.stopPropagation()"
+        >
+          <h3 id="home-cancel-plan-title" class="modal-title">
+            {{ 'SETTINGS.CANCEL_PLAN_MODAL_TITLE' | translate }}
+          </h3>
+          <p class="modal-body">{{ 'SETTINGS.CANCEL_PLAN_MODAL_BODY' | translate }}</p>
+          <div class="modal-actions">
+            <button
+              type="button"
+              class="modal-btn-secondary"
+              [disabled]="cancellingPlan()"
+              (click)="closeCancelPlanModal()"
+            >
+              {{ 'COMMON.CANCEL' | translate }}
+            </button>
+            <button
+              type="button"
+              class="modal-btn-danger"
+              [disabled]="cancellingPlan()"
+              (click)="confirmCancelPlan()"
+            >
+              {{
+                cancellingPlan()
+                  ? ('SETTINGS.CANCELLING_PLAN' | translate)
+                  : ('SETTINGS.CONFIRM_CANCEL_PLAN_BTN' | translate)
+              }}
+            </button>
+          </div>
+        </div>
+      </div>
+    }
 
   </div>
 </div>
